@@ -14,6 +14,7 @@ import { errorMessage } from '../../services/mock/storage';
 import { formatCurrency, formatDateTime } from '../../utils/format';
 import { PhoneLink } from '../../components/ui/PhoneLink';
 import { ExportPayoutsButton } from '../../features/admin/ExportPayoutsButton';
+import { DriverInfoBlock } from '../../features/dispatcher/DriverInfoBlock';
 
 type Tab = RefundStatus | 'ALL';
 const TABS: { key: Tab; label: string }[] = [
@@ -182,6 +183,7 @@ const RefundDrawer: React.FC<{ id: number; onClose: () => void; onChanged: () =>
                   </div>
                 </div>
               )}
+              <DriverInfoBlock askedLabel="Dispatcher hỏi tài xế" note={r.driverInfoRequestNote} reply={r.driverReply} evidenceUrls={r.driverEvidenceUrls} />
               {r.proposalReason && (
                 <div className="mt-3 rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs">
                   <b>Lý do đề xuất của {r.proposedByName ?? 'Dispatcher'}:</b> {r.proposalReason}

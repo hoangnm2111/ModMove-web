@@ -14,8 +14,9 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { errorMessage } from '../../services/mock/storage';
 import { formatCurrency, formatDateTime, timeAgo } from '../../utils/format';
 import { PhoneLink } from '../../components/ui/PhoneLink';
+import { DriverInfoBlock } from './DriverInfoBlock';
 
-type Action = 'continue' | 'reassign' | 'cancelOrder' | 'cancelIncident' | 'refundInfo' | 'refundPropose' | null;
+type Action = 'continue' | 'reassign' | 'cancelOrder' | 'cancelIncident' | 'refundInfo' | 'refundDriverInfo' | 'refundPropose' | null;
 
 /** UC-DIS-04..10 – Chi tiết & xử lý sự cố: GET /dispatcher/Incidents/{id} */
 export const IncidentDrawer: React.FC<{ incidentId: number; onClose: () => void; onChanged: () => void; onOpenOrder?: (id: number) => void }> = ({
@@ -250,12 +251,24 @@ export const IncidentDrawer: React.FC<{ incidentId: number; onClose: () => void;
                     </div>
                   </div>
                 )}
+                <DriverInfoBlock
+                  className="mt-2"
+                  note={i.refund.driverInfoRequestNote}
+                  reply={i.refund.driverReply}
+                  evidenceUrls={i.refund.driverEvidenceUrls}
+                />
                 {i.refund.proposalReason && <p className="text-[11px] text-slate-500 mt-2">Ghi chú đề xuất: {i.refund.proposalReason}</p>}
                 {refundOpen && i.refund.sourceType === 'Incident' && i.refund.proposedAmount === null && (
                   <div className="flex gap-2 mt-3">
                     <Button size="sm" variant="outline" onClick={() => setAction('refundInfo')}>
                       Xin thêm thông tin
                     </Button>
+                    {/* BE (UC-DIS-14): cần tài xế của đơn, hoặc người báo sự cố là tài xế; không có thì 422 */}
+                    {(i.driver || i.reporterRole === 'Driver') && (
+                      <Button size="sm" variant="outline" onClick={() => setAction('refundDriverInfo')}>
+                        Xin tài xế giải trình
+                      </Button>
+                    )}
                     <Button size="sm" onClick={() => setAction('refundPropose')}>
                       <Send className="w-3.5 h-3.5 mr-1" /> Đề xuất số tiền lên Admin
                     </Button>
@@ -289,10 +302,32 @@ export const IncidentDrawer: React.FC<{ incidentId: number; onClose: () => void;
                 onSubmit={(r) => dispatcherApi.incidentRefundRequestInfo(i.id, r).then(() => after('Đã gửi yêu cầu bổ sung cho khách.'))}
               />
             )}
+            {action === 'refundDriverInfo' && (
+              <ReasonAction
+                title="Xin tài xế giải trình"
+                label="Câu hỏi cho tài xế"
+                confirm="Gửi câu hỏi"
+                onClose={() => setAction(null)}
+                onSubmit={(r) => dispatcherApi.incidentRefundRequestDriverInfo(i.id, r).then(() => after('Đã gửi câu hỏi cho tài xế.'))}
+              />
+            )}
             {action === 'refundPropose' && i.refund && (
               <ProposeModal max={i.refund.requestedAmount} onClose={() => setAction(null)} onSubmit={(a, r) => dispatcherApi.incidentRefundProposal(i.id, a, r).then(() => after('Đã gửi đề xuất lên Quản trị viên duyệt.'))} />
             )}
-            {action === 'reassign' && <ReassignModal incident={i} onClose={() => setAction(null)} onDone={() => after('Đã đổi tài xế. Đơn quay về "Tài xế đã nhận", tài xế mới sẽ kiểm hàng lại.', true)} />}
+            {action === 'reassign' && (
+              <ReassignModal
+                incident={i}
+                onClose={() => setAction(null)}
+                onDone={() =>
+                  after(
+                    i.proof
+                      ? 'Đã đổi tài xế. Đơn quay về "Tài xế đã nhận", tài xế mới sẽ tới chỗ xe cũ nhận bàn giao, kiểm hàng và chụp lại ảnh.'
+                      : 'Đã đổi tài xế. Đơn quay về "Tài xế đã nhận", tài xế mới sẽ tới điểm lấy hàng ban đầu.',
+                    true,
+                  )
+                }
+              />
+            )}
             {action === 'cancelOrder' && <CancelOrderModal incident={i} onClose={() => setAction(null)} onDone={() => after('Đã huỷ đơn do sự cố.', true)} />}
           </>
         )}
@@ -433,6 +468,20 @@ const ReassignModal: React.FC<{ incident: IncidentDetailResponse; onClose: () =>
       }
     >
       <div className="space-y-3">
+        {/* DECISIONS 7.2: hàng đã lên xe cũ (đã có ảnh lấy hàng) thì tài xế mới tới chỗ xe cũ nhận bàn giao */}
+        <Banner kind="info">
+          {incident.proof ? (
+            <>
+              Hàng đã lên xe tài xế cũ: tài xế mới sẽ tới <b>chỗ xe cũ</b> để nhận bàn giao, kiểm hàng và chụp lại ảnh lấy hàng (5 lần gửi mới). Tiền mặt tài xế cũ đã thu
+              được bàn giao trực tiếp, hệ thống không ghi nhận.
+            </>
+          ) : (
+            <>
+              Hàng chưa lên xe: tài xế mới sẽ tới <b>điểm lấy hàng ban đầu</b>.
+            </>
+          )}{' '}
+          Đơn quay về “Tài xế đã nhận”, tài xế mới hưởng toàn bộ thu nhập chuyến.
+        </Banner>
         <DataState q={drivers} empty={(d) => d.length === 0}>
           {(list) => (
             <ul className="space-y-2 max-h-72 overflow-y-auto">

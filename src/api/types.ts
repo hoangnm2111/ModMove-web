@@ -790,6 +790,9 @@ export interface IncidentDetailResponse {
     proposedById: number | null;
     infoRequestNote: string | null;
     customerReply: string | null;
+    driverInfoRequestNote?: string | null;
+    driverReply?: string | null;
+    driverEvidenceUrls?: string[] | null;
     refundStatus: RefundStatus;
     createdAt: string;
   } | null;
@@ -828,6 +831,8 @@ export interface ComplaintListItemResponse {
   createdAt: string;
   reasonCode: string | null;
   reasonCodeName: string | null;
+  waitingForCustomerReply?: boolean;
+  waitingForDriverReply?: boolean;
 }
 export interface ComplaintDetailResponse {
   id: number;
@@ -870,6 +875,12 @@ export interface ComplaintDetailResponse {
   statusHistories: StaffStatusHistoryItem[];
   reasonCode: string | null;
   reasonCodeName: string | null;
+  /** UC-DIS-14, GB-43: câu hỏi Dispatcher gửi tài xế, giải trình và ảnh đối chứng của tài xế */
+  driverInfoRequestNote?: string | null;
+  driverReply?: string | null;
+  driverEvidenceUrls?: string[] | null;
+  waitingForCustomerReply?: boolean;
+  waitingForDriverReply?: boolean;
 }
 
 /* ============================================================ Admin */
@@ -1085,6 +1096,10 @@ export interface AdminRefundDetailResponse {
   payoutAccount: AdminPayoutAccount | null;
   hasPayoutAccount: boolean;
   payoutFailureReason: string | null;
+  /** UC-DIS-14, GB-43: câu hỏi Dispatcher gửi tài xế, giải trình và ảnh đối chứng của tài xế */
+  driverInfoRequestNote?: string | null;
+  driverReply?: string | null;
+  driverEvidenceUrls?: string[] | null;
 }
 export interface AdminWithdrawalsQuery {
   page?: number;

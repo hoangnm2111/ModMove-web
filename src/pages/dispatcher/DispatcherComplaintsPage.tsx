@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HelpCircle, Phone, Send, Star } from 'lucide-react';
+import { HelpCircle, Phone, Send, Star, Truck } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Banner, toast } from '../../components/ui/feedback';
 import { Modal } from '../../components/ui/Modal';
@@ -10,6 +10,7 @@ import { useQuery } from '../../api/useQuery';
 import { COMPLAINT_STAGE, INCIDENT_DECISION, INCIDENT_STATUS, INCIDENT_TYPE, PROOF_STATUS, REFUND_STATUS } from '../../api/labels';
 import type { ComplaintStage } from '../../api/types';
 import { ProposeModal } from '../../features/dispatcher/IncidentDrawer';
+import { DriverInfoBlock } from '../../features/dispatcher/DriverInfoBlock';
 import { DispatcherOrderDrawer } from '../../features/dispatcher/DispatcherOrderDrawer';
 import { errorMessage } from '../../services/mock/storage';
 import { formatCurrency, formatDateTime } from '../../utils/format';
@@ -17,14 +18,29 @@ import { formatCurrency, formatDateTime } from '../../utils/format';
 type StageTab = ComplaintStage | 'ALL';
 const TABS: { key: StageTab; label: string }[] = [
   { key: 'NeedsReview', label: 'Cần xem xét' },
-  { key: 'CustomerReplied', label: 'Khách đã trả lời' },
-  { key: 'WaitingForCustomer', label: 'Chờ khách' },
+  { key: 'CustomerReplied', label: 'Đã có phản hồi' },
+  { key: 'WaitingForCustomer', label: 'Chờ khách / tài xế' },
   { key: 'ProposedToAdmin', label: 'Đã đề xuất Quản trị viên' },
   { key: 'Closed', label: 'Đã đóng' },
   { key: 'ALL', label: 'Tất cả' },
 ];
 
 /** UC-DIS-11..15 – Khiếu nại: GET /dispatcher/Complaints */
+/**
+ * BE gộp "chờ khách trả lời" và "chờ tài xế giải trình" vào cùng giai đoạn WaitingForCustomer (UC-DIS-14).
+ * Chỉ hỏi tài xế thì không được hiện nhãn "Chờ khách bổ sung".
+ */
+const StagePill: React.FC<{ stage: ComplaintStage; waitingForCustomerReply?: boolean; waitingForDriverReply?: boolean }> = ({ stage, waitingForCustomerReply, waitingForDriverReply }) => {
+  const driverOnly = stage === 'WaitingForCustomer' && waitingForDriverReply && !waitingForCustomerReply;
+  if (driverOnly) return <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200">Chờ tài xế giải trình</span>;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Pill tone={COMPLAINT_STAGE[stage]} />
+      {waitingForDriverReply && <span className="text-[11px] font-bold text-indigo-700">Chờ tài xế giải trình</span>}
+    </div>
+  );
+};
+
 export const DispatcherComplaintsPage: React.FC = () => {
   const [tab, setTab] = useState<StageTab>('NeedsReview');
   const [search, setSearch] = useState('');
@@ -76,7 +92,7 @@ export const DispatcherComplaintsPage: React.FC = () => {
                         </div>
                       ),
                     },
-                    { head: 'Giai đoạn', cell: (r) => <Pill tone={COMPLAINT_STAGE[r.stage]} /> },
+                    { head: 'Giai đoạn', cell: (r) => <StagePill stage={r.stage} waitingForCustomerReply={r.waitingForCustomerReply} waitingForDriverReply={r.waitingForDriverReply} /> },
                     { head: 'Gửi lúc', cell: (r) => formatDateTime(r.createdAt) },
                   ]}
                 />
@@ -93,7 +109,7 @@ export const DispatcherComplaintsPage: React.FC = () => {
 
 const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: () => void }> = ({ id, onClose, onChanged }) => {
   const q = useQuery(() => dispatcherApi.complaint(id), [id]);
-  const [action, setAction] = useState<'info' | 'propose' | null>(null);
+  const [action, setAction] = useState<'info' | 'driverInfo' | 'propose' | null>(null);
   const [orderId, setOrderId] = useState<number | null>(null);
   const c = q.data;
   const editable = c && c.refundStatus === 'Requested' && ['NeedsReview', 'CustomerReplied', 'WaitingForCustomer'].includes(c.stage);
@@ -117,7 +133,7 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
       title={
         c ? (
           <>
-            Khiếu nại #{c.id} – {c.orderCode} <Pill tone={COMPLAINT_STAGE[c.stage]} />
+            Khiếu nại #{c.id} – {c.orderCode} <StagePill stage={c.stage} waitingForCustomerReply={c.waitingForCustomerReply} waitingForDriverReply={c.waitingForDriverReply} />
           </>
         ) : (
           'Khiếu nại'
@@ -129,6 +145,11 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
             <Button size="sm" variant="outline" onClick={() => setAction('info')}>
               <HelpCircle className="w-4 h-4 mr-1" /> Xin thêm thông tin
             </Button>
+            {c.driver && (
+              <Button size="sm" variant="outline" onClick={() => setAction('driverInfo')}>
+                <Truck className="w-4 h-4 mr-1" /> Xin tài xế giải trình
+              </Button>
+            )}
             <Button size="sm" onClick={() => setAction('propose')}>
               <Send className="w-4 h-4 mr-1" /> Đề xuất lên Admin
             </Button>
@@ -139,7 +160,8 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
       <DataState q={q}>
         {(c) => (
           <>
-            {c.stage === 'WaitingForCustomer' && <Banner kind="warning">Đang chờ khách trả lời câu hỏi bổ sung.</Banner>}
+            {c.stage === 'WaitingForCustomer' && (c.waitingForCustomerReply ?? true) && <Banner kind="warning">Đang chờ khách trả lời câu hỏi bổ sung.</Banner>}
+            {c.waitingForDriverReply && <Banner kind="warning">Đang chờ tài xế giải trình.</Banner>}
             <Card title="Nội dung khiếu nại" actions={<Pill tone={REFUND_STATUS[c.refundStatus]} />}>
               <KV label="Lý do">{c.reasonCodeName ?? c.reasonCode ?? '—'}</KV>
               <KV label="Khách yêu cầu" strong>
@@ -160,6 +182,7 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
                   </div>
                 </div>
               )}
+              <DriverInfoBlock note={c.driverInfoRequestNote} reply={c.driverReply} evidenceUrls={c.driverEvidenceUrls} />
               {c.proposalReason && <p className="text-[11px] text-slate-500 mt-2">Ghi chú đề xuất: {c.proposalReason}</p>}
             </Card>
 
@@ -257,6 +280,15 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
             </Card>
 
             {action === 'info' && <InfoModal onClose={() => setAction(null)} onSubmit={(note) => dispatcherApi.complaintRequestInfo(c.id, note).then(() => after('Đã gửi câu hỏi cho khách.'))} />}
+            {action === 'driverInfo' && (
+              <InfoModal
+                title="Xin tài xế giải trình"
+                label="Câu hỏi / bằng chứng cần tài xế cung cấp *"
+                empty="Nhập câu hỏi cho tài xế."
+                onClose={() => setAction(null)}
+                onSubmit={(note) => dispatcherApi.complaintRequestDriverInfo(c.id, note).then(() => after('Đã gửi câu hỏi cho tài xế.'))}
+              />
+            )}
             {action === 'propose' && (
               <ProposeModal max={c.requestedAmount} onClose={() => setAction(null)} onSubmit={(a, r) => dispatcherApi.complaintProposal(c.id, a, r).then(() => after('Đã gửi đề xuất lên Quản trị viên.', true))} />
             )}
@@ -268,13 +300,19 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
   );
 };
 
-const InfoModal: React.FC<{ onClose: () => void; onSubmit: (note: string) => Promise<void> }> = ({ onClose, onSubmit }) => {
+const InfoModal: React.FC<{
+  onClose: () => void;
+  onSubmit: (note: string) => Promise<void>;
+  title?: string;
+  label?: string;
+  empty?: string;
+}> = ({ onClose, onSubmit, title = 'Xin khách bổ sung thông tin', label = 'Câu hỏi / thông tin cần bổ sung *', empty = 'Nhập câu hỏi cho khách.' }) => {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Modal
       open
-      title="Xin khách bổ sung thông tin"
+      title={title}
       onClose={onClose}
       footer={
         <>
@@ -285,7 +323,7 @@ const InfoModal: React.FC<{ onClose: () => void; onSubmit: (note: string) => Pro
             size="sm"
             isLoading={busy}
             onClick={async () => {
-              if (!note.trim()) return toast.error('Nhập câu hỏi cho khách.');
+              if (!note.trim()) return toast.error(empty);
               setBusy(true);
               try {
                 await onSubmit(note.trim());
@@ -301,7 +339,7 @@ const InfoModal: React.FC<{ onClose: () => void; onSubmit: (note: string) => Pro
         </>
       }
     >
-      <TextArea label="Câu hỏi / thông tin cần bổ sung *" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
+      <TextArea label={label} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
     </Modal>
   );
 };

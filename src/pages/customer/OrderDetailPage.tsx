@@ -33,6 +33,7 @@ import { BUSINESS } from '../../config/business';
 import { usePublicConfig } from '../../services/config.service';
 import { PhoneLink } from '../../components/ui/PhoneLink';
 import { useDriverLocations, useDropoffArrival, useOrderRealtime } from '../../hooks/useRealtime';
+import { reassignedAfterPickup } from './handover';
 
 const H = 3_600_000;
 const ACTIVE_TRACK = ['Accepted', 'Arrived', 'PickedUp', 'InTransit'];
@@ -149,7 +150,7 @@ export const OrderDetailPage: React.FC = () => {
 
           <div className="grid lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2 space-y-4">
-              {ACTIVE_TRACK.includes(o.orderStatus) && <TrackingCard tracking={tracking.data} error={tracking.error} loading={tracking.loading} onRefresh={tracking.reload} />}
+              {ACTIVE_TRACK.includes(o.orderStatus) && <TrackingCard tracking={tracking.data} handover={reassignedAfterPickup(o)} error={tracking.error} loading={tracking.loading} onRefresh={tracking.reload} />}
               <ProofCard order={o} />
               <CargoCard order={o} />
               <IncidentsCard
@@ -506,13 +507,17 @@ const NextAction: React.FC<{
 };
 
 /* ------------------------------------------------------------------ Theo dõi */
-export const TrackingCard: React.FC<{ tracking?: import('../../api/types').OrderTrackingResponse; error: string | null; loading: boolean; onRefresh: () => void }> = ({
-  tracking,
-  error,
-  loading,
-  onRefresh,
-}) => {
+export const TrackingCard: React.FC<{
+  tracking?: import('../../api/types').OrderTrackingResponse;
+  /** Đơn đã đổi tài xế sau khi lấy hàng (xem reassignedAfterPickup trong ./handover) */
+  handover?: boolean;
+  error: string | null;
+  loading: boolean;
+  onRefresh: () => void;
+}> = ({ tracking, handover = false, error, loading, onRefresh }) => {
   const target = { Pickup: 'tới điểm lấy', Handover: 'tới chỗ nhận bàn giao hàng', Dropoff: 'tới điểm giao' } as const;
+  // ETA là nguồn chính; khi không có ETA (mất GPS, chưa biết vị trí xe cũ) thì dựa vào lịch sử đơn
+  const toHandover = tracking ? tracking.eta?.target === 'Handover' || (!tracking.eta && handover && ['Accepted', 'Arrived'].includes(tracking.orderStatus)) : false;
   return (
     <Card
       title="Theo dõi vị trí tài xế"
@@ -529,7 +534,7 @@ export const TrackingCard: React.FC<{ tracking?: import('../../api/types').Order
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
               <div className="text-slate-500 font-bold">Thời gian dự kiến</div>
               <div className="text-lg font-black text-slate-900">{tracking.eta ? `${tracking.eta.durationMinutes} phút` : '—'}</div>
-              <div className="text-slate-400">{tracking.eta ? target[tracking.eta.target] : 'Chưa tính được ETA'}</div>
+              <div className="text-slate-400">{tracking.eta ? target[tracking.eta.target] : toHandover ? 'Chưa tính được ETA tới chỗ bàn giao' : 'Chưa tính được ETA'}</div>
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 sm:col-span-2">
               <div className="text-slate-500 font-bold">Vị trí tài xế</div>
@@ -545,20 +550,24 @@ export const TrackingCard: React.FC<{ tracking?: import('../../api/types').Order
               )}
             </div>
           </div>
+          {toHandover && (
+            <Banner kind="info">Đơn đã đổi tài xế giữa chuyến. Tài xế mới đang tới chỗ xe trước để nhận bàn giao hàng, kiểm hàng rồi tiếp tục giao.</Banner>
+          )}
           {(() => {
-            // Có GPS tài xế: tuyến tài xế → điểm đang hướng tới (Pickup/Dropoff theo ETA); bàn giao giữa đường: chỉ ghim tài xế
+            // Có GPS tài xế: tuyến tài xế → điểm đang hướng tới (Pickup/Dropoff theo ETA).
+            // Bàn giao giữa đường (7.2): API không trả toạ độ xe cũ → chỉ ghim tài xế, không vẽ về điểm lấy ban đầu.
             const d = tracking.driver ? { lat: tracking.driver.latitude, lng: tracking.driver.longitude } : null;
             const pickup = { lat: tracking.pickup.latitude, lng: tracking.pickup.longitude };
             const dropoff = { lat: tracking.dropoff.latitude, lng: tracking.dropoff.longitude };
             const toPickup = ['Accepted', 'Arrived'].includes(tracking.orderStatus);
-            const target = tracking.eta?.target === 'Handover' ? null : tracking.eta?.target === 'Pickup' || (!tracking.eta && toPickup) ? pickup : dropoff;
+            const target = toHandover ? null : tracking.eta?.target === 'Pickup' || (!tracking.eta && toPickup) ? pickup : dropoff;
             return (
               <>
                 <MapView
                   className="h-72"
                   title="Theo dõi tài xế"
-                  from={d ? (target ? d : null) : pickup}
-                  to={d ? target : dropoff}
+                  from={d ? (target ? d : null) : toHandover ? null : pickup}
+                  to={d ? target : toHandover ? null : dropoff}
                   point={d && !target ? d : null}
                   follow={!!d}
                 />
@@ -566,8 +575,12 @@ export const TrackingCard: React.FC<{ tracking?: import('../../api/types').Order
                   {d
                     ? target
                       ? `Tuyến từ vị trí tài xế tới ${target === pickup ? 'điểm lấy hàng' : 'điểm giao hàng'}.`
-                      : 'Vị trí hiện tại của tài xế.'
-                    : 'Tài xế chưa gửi vị trí – hiển thị tuyến từ điểm lấy tới điểm giao.'}
+                      : toHandover
+                        ? 'Vị trí hiện tại của tài xế mới, đang tới chỗ nhận bàn giao hàng.'
+                        : 'Vị trí hiện tại của tài xế.'
+                    : toHandover
+                      ? 'Tài xế mới chưa gửi vị trí.'
+                      : 'Tài xế chưa gửi vị trí – hiển thị tuyến từ điểm lấy tới điểm giao.'}
                 </p>
               </>
             );

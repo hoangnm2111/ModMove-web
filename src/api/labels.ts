@@ -59,8 +59,8 @@ export const REFUND_STATUS: Record<T.RefundStatus, Tone> = {
 };
 export const COMPLAINT_STAGE: Record<T.ComplaintStage, Tone> = {
   NeedsReview: tone('Cần xem xét', 'bg-rose-50 text-rose-700 border-rose-200'),
-  WaitingForCustomer: tone('Chờ khách bổ sung', 'bg-amber-50 text-amber-700 border-amber-200'),
-  CustomerReplied: tone('Khách đã trả lời', 'bg-indigo-50 text-indigo-700 border-indigo-200'),
+  WaitingForCustomer: tone('Chờ phản hồi', 'bg-amber-50 text-amber-700 border-amber-200'),
+  CustomerReplied: tone('Đã có phản hồi', 'bg-indigo-50 text-indigo-700 border-indigo-200'),
   ProposedToAdmin: tone('Đã đề xuất Quản trị viên', 'bg-blue-50 text-blue-700 border-blue-200'),
   Closed: tone('Đã đóng', 'bg-slate-100 text-slate-600 border-slate-200'),
 };

@@ -146,11 +146,15 @@ export const dispatcherApi = {
     call(() => apiClient.post<void>(`/dispatcher/Incidents/${id}/cancel-order`, { reason, refund, cargoDisposition: cargoDisposition ?? null })),
   cancelIncident: (id: number, reason: string) => call(() => apiClient.post<void>(`/dispatcher/Incidents/${id}/cancel`, { reason })),
   incidentRefundRequestInfo: (id: number, note: string) => call(() => apiClient.post<void>(`/dispatcher/Incidents/${id}/refund/request-info`, { note })),
+  /** UC-DIS-14, GB-43: xin tài xế của đơn giải trình / bằng chứng đối chiếu cho khoản hoàn mở của sự cố */
+  incidentRefundRequestDriverInfo: (id: number, note: string) => call(() => apiClient.post<void>(`/dispatcher/Incidents/${id}/refund/request-driver-info`, { note })),
   incidentRefundProposal: (id: number, amount: number, reason: string) => call(() => apiClient.post<void>(`/dispatcher/Incidents/${id}/refund/proposal`, { amount, reason })),
 
   complaints: (p: T.ComplaintsQuery = {}) => call(() => apiClient.get<T.PagedResult<T.ComplaintListItemResponse>>('/dispatcher/Complaints', { params: q({ page: 1, pageSize: 20, ...p }) })),
   complaint: (id: number) => call(() => apiClient.get<T.ComplaintDetailResponse>(`/dispatcher/Complaints/${id}`)),
   complaintRequestInfo: (id: number, note: string) => call(() => apiClient.post<void>(`/dispatcher/Complaints/${id}/request-info`, { note })),
+  /** UC-DIS-14, GB-43: xin tài xế của đơn giải trình / bằng chứng đối chiếu cho khiếu nại */
+  complaintRequestDriverInfo: (id: number, note: string) => call(() => apiClient.post<void>(`/dispatcher/Complaints/${id}/request-driver-info`, { note })),
   complaintProposal: (id: number, amount: number, reason: string) => call(() => apiClient.post<void>(`/dispatcher/Complaints/${id}/proposal`, { amount, reason })),
 };
 
