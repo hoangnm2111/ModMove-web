@@ -143,6 +143,7 @@ export const OrderDetailPage: React.FC = () => {
             order={o}
             dropoffArrivedAt={arrivedAtDropoff}
             hasOpenComplaint={myRefunds.some((r) => r.sourceType === 'Complaint' && ['Requested', 'Approved'].includes(r.refundStatus))}
+            hasClosedComplaint={myRefunds.some((r) => r.sourceType === 'Complaint' && !['Requested', 'Approved'].includes(r.refundStatus))}
             rated={!!myRating}
             onModal={(kind) => setModal({ kind })}
             onReload={reloadAll}
@@ -293,10 +294,11 @@ const NextAction: React.FC<{
   order: OrderDetailResponse;
   dropoffArrivedAt?: string | null;
   hasOpenComplaint: boolean;
+  hasClosedComplaint: boolean;
   rated: boolean;
   onModal: (k: 'cancel' | 'rejectPickup' | 'complaint' | 'incident' | 'rate' | 'pay') => void;
   onReload: () => Promise<void>;
-}> = ({ order: o, dropoffArrivedAt, hasOpenComplaint, rated, onModal, onReload }) => {
+}> = ({ order: o, dropoffArrivedAt, hasOpenComplaint, hasClosedComplaint, rated, onModal, onReload }) => {
   // Tài xế có sự cố mở: khách chưa duyệt được ảnh lấy hàng (BE trả INCIDENT_PENDING), vẫn từ chối được
   const driverIncidentPending = !!o.pendingDriverIncidentId;
   usePublicConfig(); // vẽ lại khi BE trả số thật (hạn thanh toán, hạn khiếu nại, hạn đánh giá)
@@ -451,13 +453,17 @@ const NextAction: React.FC<{
     case 'Delivered': {
       const at = deliveredAtOf(o);
       const left = at ? new Date(at).getTime() + BUSINESS.COMPLAINT_WINDOW_HOURS * H - now : 0;
-      const canComplain = left > 0 && !hasOpenComplaint;
+      // DECISIONS 7.3: khiếu nại mở thì đơn chờ; khiếu nại đã đóng thì đơn tự hoàn tất ở lượt job kế (≤ 15 phút), khách không xác nhận/khiếu nại lại.
+      const held = hasOpenComplaint || hasClosedComplaint;
+      const canComplain = left > 0 && !held;
       return box(
         'bg-teal-50 border-teal-200',
         <CheckCircle2 className="w-5 h-5 text-teal-600" />,
         'Hàng đã giao – kiểm tra và xác nhận',
         hasOpenComplaint ? (
           <>Đơn đang có khiếu nại mở. Đơn sẽ hoàn tất sau khi khiếu nại được đóng.</>
+        ) : hasClosedComplaint ? (
+          <>Khiếu nại của bạn đã được xử lý xong. Đơn sẽ tự hoàn tất trong ít phút.</>
         ) : (
           <>
             Hàng ổn: bấm <b>Xác nhận đã nhận hàng</b>. Hàng có vấn đề: bấm <b>Khiếu nại</b> (còn <b>{fmtLeft(left)}</b>). Xác nhận rồi sẽ không khiếu nại được nữa; quá {BUSINESS.AUTO_COMPLETE_HOURS} giờ đơn tự hoàn
@@ -465,7 +471,7 @@ const NextAction: React.FC<{
           </>
         ),
         <>
-          {!hasOpenComplaint && (
+          {!held && (
             <Button
               size="sm"
               isLoading={busy}
