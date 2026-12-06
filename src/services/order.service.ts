@@ -25,6 +25,10 @@ import { PagedResult } from './pagination';
  * Danh sách được cache cục bộ (localStorage) để các hook useLiveData đọc đồng bộ; mỗi
  * hàm `loadX()` nạp dữ liệu thật từ backend vào cache đó.
  */
+/** MSG31 kèm lý do mã giảm giá không dùng được (UC-GST-05 10a, UC-GST-06 6b) */
+export const couponMessage = (reason: string) =>
+  reason.startsWith('Không thể áp dụng') ? reason : msg('MSG31', { reason: reason.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()) });
+
 const MY_ORDERS = 'orders';
 const AVAILABLE_JOBS = 'availableJobs';
 const ALL_ORDERS = 'dispatcherOrders';
@@ -346,12 +350,13 @@ export const orderService = {
       // Mã lỗi coupon → hiển thị cạnh ô mã giảm giá thay vì banner chung
       const isCouponError = /COUPON_|đã hết hạn|chưa tới hạn|không tồn tại|đang tắt|hết lượt|tối thiểu/i.test(err.message) && coupon;
       if (!isCouponError) throw err;
+      const couponError = couponMessage(err.message);
       // Mã không dùng được (ví dụ chưa đủ giá trị tối thiểu): vẫn báo giá KHÔNG có mã để khách thấy số tiền và hiểu vì sao
       // chưa đủ điều kiện, thay vì hiện 0 ₫. Nút gửi đơn vẫn bị khoá cho tới khi bỏ hoặc đổi mã.
       try {
-        return { ...(await call(null)), couponError: err.message };
+        return { ...(await call(null)), couponError };
       } catch {
-        return { vehicle: emptyVehicle(), fare: emptyFare(), route: null, couponError: err.message };
+        return { vehicle: emptyVehicle(), fare: emptyFare(), route: null, couponError };
       }
     }
   },

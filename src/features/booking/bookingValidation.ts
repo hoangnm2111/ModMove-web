@@ -47,12 +47,13 @@ export function validateCargo(d: BookingDraft): StepErrors {
   if ((cargoNotes(c) ?? '').length > BUSINESS.MAX_NOTE_LENGTH) {
     e['cargo.specialNotes'] = msg('MSG03', { field_name: 'Mô tả và ghi chú bốc xếp', constraints: `tổng cộng tối đa ${BUSINESS.MAX_NOTE_LENGTH} ký tự` });
   }
-  if (c.photos.length < BUSINESS.MIN_CARGO_PHOTOS) e['cargo.photos'] = msg('MSG44', { evidence_type: 'ít nhất 1 ảnh hàng hoá' });
+  // Ảnh hàng không bắt buộc, 0–5 ảnh (DECISIONS 2.10); số ảnh tối đa do PhotoUploader chặn
   return e;
 }
 
 /** Bước 3: loại xe */
 export function validateVehicle(d: BookingDraft, vehicles: VehicleType[]): StepErrors {
+  if (!vehicles.some((x) => x.isActive)) return { vehicle: msg('MSG07') }; // UC-GST-05 7a
   const v = vehicles.find((x) => x.id === d.vehicleTypeId && x.isActive);
   if (!v) return { vehicle: msg('MSG01', { field_name: 'Loại xe' }) };
   if (!canVehicleCarry(v, d.cargo)) return { vehicle: msg('MSG30') };

@@ -34,12 +34,13 @@ const labelOf = (p: PhotonFeature['properties']) => {
 };
 
 let bias: { lat: number; lng: number } | null = null;
-/** Ưu tiên gợi ý gần vị trí người dùng (nếu trình duyệt cho phép) – gọi một lần, không chặn UI */
-export const primeLocationBias = () => {
+/** Ưu tiên gợi ý gần vị trí người dùng (nếu trình duyệt cho phép) – gọi một lần, không chặn UI. `onDenied`: người dùng từ chối quyền vị trí */
+export const primeLocationBias = (onDenied?: () => void) => {
   if (bias || !navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(
     (p) => (bias = { lat: p.coords.latitude, lng: p.coords.longitude }),
-    () => undefined,
+    (e) => e.code === 1 && onDenied?.(), // 1 = PERMISSION_DENIED
+
     { timeout: 4000, maximumAge: 600_000 }
   );
 };

@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Field } from '../../../components/ui/Field';
+import { Banner } from '../../../components/ui/feedback';
 import { BUSINESS } from '../../../config/business';
+import { msg } from '../../../constants/messages';
+import { primeLocationBias } from '../../../services/map.service';
 import { LocationPoint } from '../../../types/order.types';
 import { AddressInput } from '../AddressInput';
 import { StepErrors } from '../bookingValidation';
@@ -67,9 +70,15 @@ const PointCard: React.FC<{
 };
 
 /** Bước 1: lộ trình, đúng 1 điểm lấy và 1 điểm giao */
-export const RouteStep: React.FC<Props> = ({ pickup, dropoff, errors, onPickup, onDropoff }) => (
-  <div className="space-y-4">
-    <PointCard kind="pickup" point={pickup} errors={errors} onChange={onPickup} />
-    <PointCard kind="dropoff" point={dropoff} errors={errors} onChange={onDropoff} />
-  </div>
-);
+export const RouteStep: React.FC<Props> = ({ pickup, dropoff, errors, onPickup, onDropoff }) => {
+  // UC-GST-05 2a: trình duyệt từ chối quyền vị trí → MSG27, khách vẫn gõ địa chỉ
+  const [locationDenied, setLocationDenied] = useState(false);
+  useEffect(() => primeLocationBias(() => setLocationDenied(true)), []);
+  return (
+    <div className="space-y-4">
+      {locationDenied && <Banner kind="info">{msg('MSG27', { permission_name: 'vị trí' })} Bạn vẫn có thể tự nhập địa chỉ.</Banner>}
+      <PointCard kind="pickup" point={pickup} errors={errors} onChange={onPickup} />
+      <PointCard kind="dropoff" point={dropoff} errors={errors} onChange={onDropoff} />
+    </div>
+  );
+};

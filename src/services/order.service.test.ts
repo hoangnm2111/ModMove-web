@@ -75,7 +75,8 @@ describe('báo giá (estimate)', () => {
 
     const r = (await orderService.estimate(filledDraft({ couponCode: 'MODMOVE100K' })))!;
 
-    expect(r.couponError).toBeTruthy();
+    // MSG31 kèm lý do (UC-GST-05 10a)
+    expect(r.couponError).toBe('Không thể áp dụng mã giảm giá: đơn chưa đạt giá trị tối thiểu để dùng mã này.');
     expect(r.fare.total).toBe(154_000);
     expect(http.post.mock.calls.map((c) => c[1].couponCode)).toEqual(['MODMOVE100K', null]);
   });

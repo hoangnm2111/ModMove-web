@@ -33,6 +33,7 @@ export const MESSAGES = {
   MSG24: 'Hồ sơ tài xế của bạn đã được {status}. {additional_information}',
   MSG25: 'Tài khoản tài xế phải được duyệt và giấy tờ còn hiệu lực trước khi nhận cuốc.',
   MSG26: 'Số dư tiền cọc thấp hơn {required_balance}. Vui lòng nạp tiền cọc để nhận đơn tiền mặt.',
+  MSG27: 'Vui lòng cho phép truy cập {permission_name} để sử dụng tính năng này.',
   MSG28: 'Vui lòng chọn {location_type} hợp lệ.',
   MSG29: 'Bạn chưa ở trong phạm vi {radius} của {location_type}. Hãy di chuyển lại gần và thử lại.',
   MSG30: 'Loại xe đã chọn không chở được hàng này. Vui lòng chọn loại xe phù hợp.',

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { AppRoutes } from './routes/AppRoutes';
 import { ConfirmHost, ToastViewport } from './components/ui/feedback';
 import { useAuthStore } from './store/useAuthStore';
@@ -17,13 +17,21 @@ export const App: React.FC = () => {
   // Thông báo thời gian thực (SignalR): kết nối khi đã đăng nhập, ngắt khi đăng xuất
   useRealtimeConnection();
 
-  return (
-    <BrowserRouter>
-      <AppRoutes />
-      <ToastViewport />
-      <ConfirmHost />
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 };
+
+// Data router (một route bọc AppRoutes) để trang đặt xe dùng được useBlocker cho MSG06
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
+      <>
+        <AppRoutes />
+        <ToastViewport />
+        <ConfirmHost />
+      </>
+    ),
+  },
+]);
 
 export default App;
