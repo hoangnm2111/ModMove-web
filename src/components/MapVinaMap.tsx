@@ -6,7 +6,7 @@ import { useRoadRoute } from '../hooks/useRoadRoute';
 import { decodePolyline } from '../utils/polyline';
 import { isValidPoint, type MapViewProps } from './mapTypes';
 
-const COLORS = { from: '#2563eb', to: '#059669', point: '#ea580c' } as const;
+const COLORS = { from: '#2563eb', to: '#059669', point: '#ea580c', stale: '#94a3b8' } as const;
 const ROUTE_SOURCE = 'modmove-route';
 const ROUTE_LAYER = 'modmove-route-line';
 /** Quá thời gian này mà style chưa tải xong thì coi là lỗi và dùng bản đồ dự phòng */
@@ -25,7 +25,7 @@ const makeMarker = (color: string, label: string): HTMLDivElement => {
  * Bản đồ MapVina (MapLibre GL). Style/tile/font lấy qua BE nên web không giữ key MapVina.
  * Đường đi thật lấy từ BE; chưa có hoặc lỗi → đường thẳng nét đứt. Lỗi tải style → gọi `onFail` để trang dùng bản dự phòng.
  */
-const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to, point, routePolyline, follow, zoom = 14, className = 'h-64', title = 'Bản đồ', onFail }) => {
+const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to, point, routePolyline, follow, driverStale, zoom = 14, className = 'h-64', title = 'Bản đồ', onFail }) => {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const readyRef = useRef(false);
@@ -60,12 +60,16 @@ const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to,
         markers.current[slot] = undefined;
         return;
       }
-      if (m) m.setLngLat([p.lng, p.lat]);
-      else markers.current[slot] = new maplibregl.Marker({ element: makeMarker(color, label) }).setLngLat([p.lng, p.lat]).addTo(map);
+      if (m) {
+        m.setLngLat([p.lng, p.lat]);
+        m.getElement().style.background = color;
+      } else markers.current[slot] = new maplibregl.Marker({ element: makeMarker(color, label) }).setLngLat([p.lng, p.lat]).addTo(map);
     };
-    put('from', from, COLORS.from, 'Điểm xuất phát');
+    // follow: tài xế là `from` (khi có điểm đến) hoặc `point`; vị trí cũ (GB-39) vẽ xám
+    const staleSlot = follow && driverStale ? (hasFrom ? 'from' : 'point') : null;
+    put('from', from, staleSlot === 'from' ? COLORS.stale : COLORS.from, 'Điểm xuất phát');
     put('to', to, COLORS.to, 'Điểm đến');
-    put('point', point, COLORS.point, 'Vị trí');
+    put('point', point, staleSlot === 'point' ? COLORS.stale : COLORS.point, 'Vị trí');
 
     // Đường đi: thật nếu có, nếu không thì đường thẳng nét đứt giữa hai điểm
     const coords: [number, number][] = line ?? (hasFrom && hasTo ? [[from!.lng, from!.lat], [to!.lng, to!.lat]] : []);
@@ -172,7 +176,7 @@ const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to,
 
   useEffect(() => {
     apply.current();
-  }, [from?.lat, from?.lng, to?.lat, to?.lng, point?.lat, point?.lng, line, follow]);
+  }, [from?.lat, from?.lng, to?.lat, to?.lng, point?.lat, point?.lng, line, follow, driverStale]);
 
   return <div ref={box} role="img" aria-label={title} className={`${className} w-full rounded-2xl border border-slate-200 overflow-hidden bg-slate-100`} />;
 };

@@ -39,6 +39,8 @@ export const BUSINESS = {
   MAX_CARGO_PHOTOS: 5,
   MAX_PHOTO_SIZE_MB: 5,
   MAX_NOTE_LENGTH: 500,
+  /** GB-39: vị trí tài xế cũ hơn chừng này giây thì hiện là tạm mất (icon xám, MSG43); mất kết nối 5 phút do BE báo `isStale` */
+  GPS_STALE_SECONDS: 30,
   ALLOWED_PHOTO_TYPES: ['image/jpeg', 'image/png'] as readonly string[],
   MAX_PICKUP_SUBMISSIONS: 5,
   MAX_EVIDENCE_PHOTOS: 5,

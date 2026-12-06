@@ -62,6 +62,26 @@ describe('TrackingCard bản đồ', () => {
     expect(screen.getByText('Tài xế mới chưa gửi vị trí.')).toBeInTheDocument();
   });
 
+  // GB-39, UC-CUS-13 2a: vị trí cũ hơn 30 giây → giữ vị trí cuối, icon xám, MSG43; từ 5 phút (isStale của BE) là mất kết nối
+  const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+  it('vị trí mới (dưới 30 giây): không MSG43, icon thường', () => {
+    show({ driver: { ...base.driver!, at: ago(10) } });
+    expect(screen.queryByText(/Vị trí trực tiếp tạm thời không khả dụng/)).not.toBeInTheDocument();
+    expect(seen.at(-1)).toMatchObject({ driverStale: false });
+  });
+
+  it('vị trí cũ hơn 30 giây: MSG43 kèm giờ cập nhật cuối, icon xám, vẫn giữ vị trí cuối', () => {
+    show({ driver: { ...base.driver!, at: ago(45) } });
+    expect(screen.getByText(/Vị trí trực tiếp tạm thời không khả dụng\. Cập nhật lần cuối: \d{2}:\d{2}/)).toBeInTheDocument();
+    expect(seen.at(-1)).toMatchObject({ from: { lat: 10.7, lng: 106.6 }, driverStale: true });
+  });
+
+  it('BE báo mất kết nối (5 phút): vẫn MSG43 và "Mất tín hiệu GPS"', () => {
+    show({ driver: { ...base.driver!, at: ago(400), isStale: true } });
+    expect(screen.getByText(/Vị trí trực tiếp tạm thời không khả dụng/)).toBeInTheDocument();
+    expect(screen.getByText('Mất tín hiệu GPS')).toBeInTheDocument();
+  });
+
   it('cờ bàn giao bị bỏ qua khi đơn đã sang PickedUp/InTransit', () => {
     showHandover({ orderStatus: 'InTransit' });
     expect(seen.at(-1)).toMatchObject({ from: { lat: 10.7, lng: 106.6 }, to: { lat: 10.9, lng: 106.8 } });

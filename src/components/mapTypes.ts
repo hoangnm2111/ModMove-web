@@ -18,6 +18,8 @@ export interface MapViewProps {
   routePolyline?: string | null;
   /** `from`/`point` là tài xế đang chạy: chỉ căn khung khi `to` đổi, tài xế ra khỏi khung thì dời tâm, giữ mức zoom của khách. */
   follow?: boolean;
+  /** Vị trí tài xế (điểm đang follow) đã cũ (GB-39): icon xám thay vì màu thường */
+  driverStale?: boolean;
   zoom?: number;
   className?: string;
   title?: string;

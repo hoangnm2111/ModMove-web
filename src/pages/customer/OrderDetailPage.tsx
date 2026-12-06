@@ -34,6 +34,7 @@ import { usePublicConfig } from '../../services/config.service';
 import { PhoneLink } from '../../components/ui/PhoneLink';
 import { useDriverLocations, useDropoffArrival, useOrderRealtime } from '../../hooks/useRealtime';
 import { reassignedAfterPickup } from './handover';
+import { msg } from '../../constants/messages';
 
 const H = 3_600_000;
 const ACTIVE_TRACK = ['Accepted', 'Arrived', 'PickedUp', 'InTransit'];
@@ -524,6 +525,16 @@ export const TrackingCard: React.FC<{
   const target = { Pickup: 'tới điểm lấy', Handover: 'tới chỗ nhận bàn giao hàng', Dropoff: 'tới điểm giao' } as const;
   // ETA là nguồn chính; khi không có ETA (mất GPS, chưa biết vị trí xe cũ) thì dựa vào lịch sử đơn
   const toHandover = tracking ? tracking.eta?.target === 'Handover' || (!tracking.eta && handover && ['Accepted', 'Arrived'].includes(tracking.orderStatus)) : false;
+  // GB-39: tính lại mỗi 5 giây để vị trí không còn cập nhật chuyển sang xám dù không có dữ liệu mới
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5_000);
+    return () => clearInterval(t);
+  }, []);
+  const driverStale = !!tracking?.driver && (tracking.driver.isStale || now - new Date(tracking.driver.at).getTime() > BUSINESS.GPS_STALE_SECONDS * 1000);
+  const lastUpdated = tracking?.driver
+    ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(tracking.driver.at))
+    : '';
   return (
     <Card
       title="Theo dõi vị trí tài xế"
@@ -546,8 +557,8 @@ export const TrackingCard: React.FC<{
               <div className="text-slate-500 font-bold">Vị trí tài xế</div>
               {tracking.driver ? (
                 <>
-                  <div className={cx('font-black', tracking.driver.isStale ? 'text-amber-600' : 'text-emerald-600')}>
-                    {tracking.driver.isStale ? 'Mất tín hiệu GPS' : 'Đang cập nhật trực tiếp'}
+                  <div className={cx('font-black', tracking.driver.isStale ? 'text-amber-600' : driverStale ? 'text-slate-500' : 'text-emerald-600')}>
+                    {tracking.driver.isStale ? 'Mất tín hiệu GPS' : driverStale ? 'Tạm mất vị trí trực tiếp' : 'Đang cập nhật trực tiếp'}
                   </div>
                   <div className="text-slate-400">Cập nhật {timeAgo(tracking.driver.at)}</div>
                 </>
@@ -556,6 +567,7 @@ export const TrackingCard: React.FC<{
               )}
             </div>
           </div>
+          {driverStale && <Banner kind="warning">{msg('MSG43', { last_updated_time: lastUpdated })}</Banner>}
           {toHandover && (
             <Banner kind="info">Đơn đã đổi tài xế giữa chuyến. Tài xế mới đang tới chỗ xe trước để nhận bàn giao hàng, kiểm hàng rồi tiếp tục giao.</Banner>
           )}
@@ -576,6 +588,7 @@ export const TrackingCard: React.FC<{
                   to={d ? target : toHandover ? null : dropoff}
                   point={d && !target ? d : null}
                   follow={!!d}
+                  driverStale={driverStale}
                 />
                 <p className="text-[11px] text-slate-500">
                   {d

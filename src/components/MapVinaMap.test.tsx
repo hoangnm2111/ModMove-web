@@ -37,6 +37,13 @@ vi.mock('maplibre-gl', () => {
     remove() {}
   }
   class Marker {
+    el: HTMLElement;
+    constructor(o: { element: HTMLElement }) {
+      this.el = o.element;
+    }
+    getElement() {
+      return this.el;
+    }
     setLngLat() {
       return this;
     }
