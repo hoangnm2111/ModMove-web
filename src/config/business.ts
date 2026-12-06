@@ -37,7 +37,6 @@ export interface PublicConfig {
 
 export const BUSINESS = {
   MAX_CARGO_PHOTOS: 5,
-  MIN_CARGO_PHOTOS: 1,
   MAX_PHOTO_SIZE_MB: 5,
   MAX_NOTE_LENGTH: 500,
   ALLOWED_PHOTO_TYPES: ['image/jpeg', 'image/png'] as readonly string[],

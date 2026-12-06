@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useBlocker, useNavigate } from 'react-router-dom';
 import { Check, Truck } from 'lucide-react';
 import { Button } from '../../components/Button';
-import { Banner, toast } from '../../components/ui/feedback';
+import { Banner, confirm, toast } from '../../components/ui/feedback';
 import { msg } from '../../constants/messages';
-import { isLocalPhoto, useBookingDraftStore } from '../../store/useBookingDraftStore';
+import { hasDraftContent, isLocalPhoto, useBookingDraftStore } from '../../store/useBookingDraftStore';
 import { customerUploadService } from '../../services/customer-upload.service';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useVehicleTypes } from '../../hooks/useDomainData';
-import { orderService } from '../../services/order.service';
+import { catalogService } from '../../services/catalog.service';
+import { couponMessage, orderService } from '../../services/order.service';
 import { usePublicConfig } from '../../services/config.service';
 import { errorMessage } from '../../services/mock/storage';
 import { ShippingOrder } from '../../types/order.types';
@@ -35,6 +36,12 @@ async function dataUrlToFile(dataUrl: string, name: string): Promise<File> {
   return new File([blob], `${name}.${blob.type === 'image/png' ? 'png' : 'jpg'}`, { type: blob.type });
 }
 
+/** Mất mạng hoặc dịch vụ bản đồ/BE lỗi (MapVina lỗi → 500): MSG64, cho thử lại (UC-GST-05 3a) */
+const serviceDown = (e: unknown) => {
+  const { code, status } = e as { code?: string; status?: number };
+  return code === 'NETWORK' || (status ?? 0) >= 500;
+};
+
 /** Đặt xe 4 bước. Khách chưa đăng nhập vẫn lập được đơn nháp; khi gửi mới phải đăng nhập. */
 export const BookingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -50,7 +57,7 @@ export const BookingPage: React.FC = () => {
 
   const [estimate, setEstimate] = useState<Awaited<ReturnType<typeof orderService.estimate>>>(null);
   const [estimating, setEstimating] = useState(false);
-  const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [estimateError, setEstimateError] = useState<{ text: string; down: boolean } | null>(null);
   /** Tăng lên để báo giá lại (ví dụ giá vừa đổi lúc gửi đơn) */
   const [estimateNonce, setEstimateNonce] = useState(0);
 
@@ -73,7 +80,7 @@ export const BookingPage: React.FC = () => {
         .catch((e) => {
           if (cancelled) return;
           setEstimate(null);
-          setEstimateError(errorMessage(e));
+          setEstimateError({ text: errorMessage(e), down: serviceDown(e) });
         })
         .finally(() => {
           if (!cancelled) setEstimating(false);
@@ -109,8 +116,26 @@ export const BookingPage: React.FC = () => {
       }
     }
     setErrors({});
+    setSubmitError(null);
     setStep(target);
   };
+
+  // UC-GST-05 "any step": rời trang đặt xe khi nháp có dữ liệu → MSG06; đồng ý thì bỏ nháp.
+  // Không hỏi khi sang đăng nhập/đăng ký (GB-28 giữ nháp của khách) hoặc sau khi gửi đơn (nháp đã xoá).
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      currentLocation.pathname !== nextLocation.pathname &&
+      !/^\/(login|register)\b/.test(nextLocation.pathname) &&
+      hasDraftContent(useBookingDraftStore.getState().draft)
+  );
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    void confirm({ title: 'Rời trang đặt xe?', message: msg('MSG06'), confirmText: 'Rời trang', danger: true }).then((ok) => {
+      if (!ok) return blocker.reset();
+      reset();
+      blocker.proceed();
+    });
+  }, [blocker, reset]);
 
   /** Đặt xong → trang chi tiết đơn; đơn chuyển khoản tự mở thanh toán */
   const finish = (order: ShippingOrder) => {
@@ -151,17 +176,35 @@ export const BookingPage: React.FC = () => {
       const order = await orderService.createOrder(toSend, user, estimate?.fare.total);
       finish(order);
     } catch (e) {
-      setSubmitError(errorMessage(e));
+      const code = (e as { code?: string }).code ?? '';
+      if (code.startsWith('COUPON_')) {
+        // UC-GST-06 6b: MSG31, bỏ mã; báo giá lại cho khách thấy tổng mới không giảm giá
+        setSubmitError(couponMessage(errorMessage(e)));
+        update({ couponCode: '' });
+      } else if (code === 'NOT_FOUND' && (await selectedVehicleGone())) {
+        // UC-GST-05 9a: loại xe vừa bị Quản trị viên tắt → MSG07, khách chọn loại khác
+        setSubmitError(`${msg('MSG07')} Loại xe đã chọn không còn hoạt động, vui lòng chọn loại xe khác.`);
+        update({ vehicleTypeId: null });
+        setStep(3);
+      } else {
+        setSubmitError(serviceDown(e) ? msg('MSG64') : errorMessage(e));
+      }
       // Giá vừa đổi: báo giá lại để khách thấy số mới rồi bấm gửi lần nữa
-      if ((e as { code?: string }).code === 'FARE_CHANGED') setEstimateNonce((n) => n + 1);
+      if (code === 'FARE_CHANGED') setEstimateNonce((n) => n + 1);
     } finally {
       setSubmitting(false);
     }
   };
 
+  /** Nạp lại danh sách loại xe đang hoạt động; true nếu loại khách đã chọn không còn trong đó */
+  async function selectedVehicleGone() {
+    await catalogService.loadVehicleTypes();
+    return !catalogService.getVehicleTypesSync().some((v) => v.id === draft.vehicleTypeId && v.isActive);
+  }
+
   const selectedVehicle = vehicles.find((v) => v.id === draft.vehicleTypeId);
 
-  // Xe không phù hợp bị ẩn ở bước chọn xe: hàng khai lại không còn vừa xe đã chọn thì bỏ chọn để khách chọn lại
+  // Hàng khai lại không còn vừa xe đã chọn thì bỏ chọn để khách chọn lại (xe đó được đánh dấu không phù hợp ở bước 3)
   const selectedNoLongerFits = Boolean(selectedVehicle && !canVehicleCarry(selectedVehicle, draft.cargo));
   useEffect(() => {
     if (selectedNoLongerFits) update({ vehicleTypeId: null });
@@ -253,7 +296,16 @@ export const BookingPage: React.FC = () => {
             />
           )}
 
-          {step === 4 && estimateError && <Banner kind="error">Không tính được giá cước: {estimateError}</Banner>}
+          {step === 4 && estimateError && (
+            <Banner kind="error">
+              {estimateError.down ? msg('MSG64') : `Không tính được giá cước: ${estimateError.text}`}
+              {estimateError.down && (
+                <button type="button" className="ml-2 underline font-bold" onClick={() => setEstimateNonce((n) => n + 1)}>
+                  Thử lại
+                </button>
+              )}
+            </Banner>
+          )}
           {submitError && <Banner kind="error">{submitError}</Banner>}
 
           <div className="flex items-center justify-between gap-3 pt-2">

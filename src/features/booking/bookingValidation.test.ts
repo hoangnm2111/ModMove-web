@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateCargo, validateConfirm, validateRoute, validateVehicle } from './bookingValidation';
 import { filledDraft, van } from '../../test/fixtures';
+import { msg } from '../../constants/messages';
 
 describe('bước 1: lộ trình', () => {
   it('đủ thông tin thì hợp lệ (số +84 có khoảng trắng vẫn nhận)', () => {
@@ -48,11 +49,17 @@ describe('bước 1: lộ trình', () => {
 describe('bước 2: hàng hoá', () => {
   it('hợp lệ khi điền đủ', () => expect(validateCargo(filledDraft())).toEqual({}));
 
-  it('thiếu mô tả, khối lượng, kích thước và ảnh', () => {
+  it('thiếu mô tả, khối lượng và kích thước', () => {
     const d = filledDraft();
-    d.cargo = { ...d.cargo, description: '', weightKg: 0, largestItem: { lengthCm: 0, widthCm: 10, heightCm: 10 }, photos: [] };
+    d.cargo = { ...d.cargo, description: '', weightKg: 0, largestItem: { lengthCm: 0, widthCm: 10, heightCm: 10 } };
     const e = validateCargo(d);
-    expect(Object.keys(e).sort()).toEqual(['cargo.description', 'cargo.largestItem', 'cargo.photos', 'cargo.weightKg']);
+    expect(Object.keys(e).sort()).toEqual(['cargo.description', 'cargo.largestItem', 'cargo.weightKg']);
+  });
+
+  it('không có ảnh hàng vẫn hợp lệ (DECISIONS 2.10: 0–5 ảnh)', () => {
+    const d = filledDraft();
+    d.cargo = { ...d.cargo, photos: [] };
+    expect(validateCargo(d)).toEqual({});
   });
 
   it('mô tả và ghi chú bốc xếp gộp lại không quá 500 ký tự', () => {
@@ -84,6 +91,14 @@ describe('bước 3: loại xe', () => {
     expect(validateVehicle(d, [van]).vehicle).toBeTruthy();
   });
   it('xe vừa hàng', () => expect(validateVehicle(filledDraft(), [van])).toEqual({}));
+  it('không còn loại xe nào hoạt động: MSG07 (UC-GST-05 7a)', () => {
+    expect(validateVehicle(filledDraft(), [{ ...van, isActive: false }]).vehicle).toBe(msg('MSG07'));
+  });
+  it('xe không chở được hàng: MSG30 (UC-GST-05 8a)', () => {
+    const d = filledDraft();
+    d.cargo.weightKg = 600;
+    expect(validateVehicle(d, [van]).vehicle).toBe(msg('MSG30'));
+  });
 });
 
 describe('bước 4: chính sách', () => {

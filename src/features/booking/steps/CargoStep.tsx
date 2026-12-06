@@ -110,8 +110,7 @@ export const CargoStep: React.FC<Props> = ({ cargo, errors, onChange }) => {
         {errors['cargo.largestItem'] && <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors['cargo.largestItem']}</p>}
       </div>
       <div>
-        <PhotoUploader label={`Ảnh hàng hoá (${BUSINESS.MIN_CARGO_PHOTOS}–${BUSINESS.MAX_CARGO_PHOTOS} ảnh) *`} value={cargo.photos} onChange={(photos) => onChange({ photos })} upload={upload} />
-        {errors['cargo.photos'] && <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors['cargo.photos']}</p>}
+        <PhotoUploader label={`Ảnh hàng hoá (không bắt buộc, tối đa ${BUSINESS.MAX_CARGO_PHOTOS} ảnh)`} value={cargo.photos} onChange={(photos) => onChange({ photos })} upload={upload} />
       </div>
       <TextArea
         label="Ghi chú bốc xếp đặc biệt"
