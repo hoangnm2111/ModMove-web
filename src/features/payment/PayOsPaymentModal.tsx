@@ -31,6 +31,7 @@ export const PayOsPaymentModal: React.FC<{ orderId: number; orderCode: string; o
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [now, setNow] = useState(Date.now());
 
   const create = async () => {
@@ -61,10 +62,15 @@ export const PayOsPaymentModal: React.FC<{ orderId: number; orderCode: string; o
   const left = session ? Math.max(0, Math.floor((new Date(session.expiresAt).getTime() - now) / 1000)) : 0;
   const expired = !!session && left === 0;
 
-  const closeAndCancel = () => {
-    // Mã còn sống mà khách đóng trang → huỷ ở BE (và PayOS); lỗi mạng không chặn việc đóng
-    if (session && !expired) void customerApi.cancelPayment(orderId).catch(() => undefined);
-    onClose();
+  const closeAndCancel = async () => {
+    if (closing) return;
+    setClosing(true);
+    try {
+      // Mã còn sống mà khách đóng trang → huỷ ở BE (và PayOS); lỗi mạng không chặn việc đóng
+      if (session && !expired) await customerApi.cancelPayment(orderId).catch(() => undefined);
+    } finally {
+      onClose();
+    }
   };
 
   /** Hỏi BE (BE tự hỏi PayOS nếu webhook chưa tới) rồi tải lại đơn; true nếu đã thanh toán */
