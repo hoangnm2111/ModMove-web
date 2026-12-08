@@ -64,3 +64,23 @@ export function downloadCsv(filename: string, header: string[], rows: (string | 
   a.click();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Ô chỉ nhập số nguyên không âm (VD bán kính mét): bỏ mọi ký tự không phải chữ số (dấu trừ, dấu chấm, chữ), tối đa `maxDigits` chữ số,
+ * và không để số 0 đứng đầu ("020" → 20). Ô trống là 0.
+ */
+export const toWholeNumber = (raw: string, maxDigits = 9): number => Number(raw.replace(/\D/g, '').slice(0, maxDigits) || '0');
+
+/**
+ * Ô nhập số thập phân không âm (VD 7,5 km hay 10,5 %) giữ dạng chữ để gõ được "5." rồi "5.5": chỉ chữ số và một dấu chấm
+ * (dấu phẩy gõ thành dấu chấm), tối đa `maxDecimals` chữ số sau dấu chấm, không có số 0 đứng đầu ("007" → "7", "0.5" giữ nguyên).
+ * Ô trống giữ trống để khách xoá hết rồi gõ lại.
+ */
+export const toDecimalText = (raw: string, maxDecimals = 2, maxIntDigits = 9): string => {
+  const cleaned = raw.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  const dot = cleaned.indexOf('.');
+  const intPart = (dot === -1 ? cleaned : cleaned.slice(0, dot)).replace(/^0+(?=\d)/, '').slice(0, maxIntDigits);
+  if (dot === -1) return intPart;
+  const frac = cleaned.slice(dot + 1).replace(/\./g, '').slice(0, maxDecimals);
+  return `${intPart || '0'}.${frac}`;
+};

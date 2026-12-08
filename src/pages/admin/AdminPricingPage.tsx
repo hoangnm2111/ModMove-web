@@ -9,7 +9,7 @@ import { adminApi } from '../../api/endpoints';
 import { useQuery } from '../../api/useQuery';
 import type { PlatformSettingsResponse, VehicleTypePricingResponse } from '../../api/types';
 import { errorMessage } from '../../services/mock/storage';
-import { formatCurrency } from '../../utils/format';
+import { formatCurrency, toDecimalText, toWholeNumber } from '../../utils/format';
 
 const ON = { label: 'Đang dùng', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
 const OFF = { label: 'Đã tắt', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
@@ -149,13 +149,16 @@ const AddVehicleTypeModal: React.FC<{ onClose: () => void; onDone: () => void }>
 /** GB-52: bán kính xác nhận đến nơi tối đa 500 km; 0 = tài xế xác nhận ở đâu cũng được */
 const MAX_ARRIVAL_RADIUS_M = 500_000;
 
+/** Ô số thập phân giữ dạng chữ ("5." rồi "5.5" gõ được); số nguyên giữ dạng số */
 const settingsForm = (s: PlatformSettingsResponse) => ({
-  commission: s.commissionRate * 100,
+  commission: String(Math.round(s.commissionRate * 10000) / 100),
   loadingFee: s.loadingFee,
   minCod: s.requiredDeposit,
-  radius: s.matchingRadiusKm,
+  radius: String(s.matchingRadiusKm),
   arrival: s.arrivalRadiusMeters,
 });
+
+const numberOf = (text: string) => Number(text || '0');
 
 export const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () => Promise<void> }> = ({ s, onSaved }) => {
   const [f, setF] = useState(() => settingsForm(s));
@@ -163,11 +166,11 @@ export const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () =
   useEffect(() => setF(settingsForm(s)), [s]);
   const save = async () => {
     const patch: Partial<PlatformSettingsResponse> = {};
-    const rate = Math.round(f.commission * 100) / 10000;
+    const rate = Math.round(numberOf(f.commission) * 100) / 10000;
     if (rate !== s.commissionRate) patch.commissionRate = rate;
     if (f.loadingFee !== s.loadingFee) patch.loadingFee = f.loadingFee;
     if (f.minCod !== s.requiredDeposit) patch.requiredDeposit = f.minCod;
-    if (f.radius !== s.matchingRadiusKm) patch.matchingRadiusKm = f.radius;
+    if (numberOf(f.radius) !== s.matchingRadiusKm) patch.matchingRadiusKm = numberOf(f.radius);
     if (f.arrival !== s.arrivalRadiusMeters) patch.arrivalRadiusMeters = f.arrival;
     if (Object.keys(patch).length === 0) return toast.info('Chưa có thay đổi.');
     if (rate < 0 || rate >= 1) return toast.error('Tỷ lệ hoa hồng phải từ 0% đến dưới 100%.');
@@ -194,18 +197,45 @@ export const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () =
       }
     >
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Field label="Hoa hồng nền tảng %" type="number" step="0.1" value={f.commission} onChange={(e) => setF({ ...f, commission: Number(e.target.value) })} />
-        <Field label="Phí bốc xếp VND" type="number" value={f.loadingFee} onChange={(e) => setF({ ...f, loadingFee: Number(e.target.value) })} />
-        <Field label="Tiền cọc tối thiểu để nhận đơn VND" type="number" value={f.minCod} onChange={(e) => setF({ ...f, minCod: Number(e.target.value) })} />
-        <Field label="Bán kính ghép đơn km" type="number" step="0.5" value={f.radius} onChange={(e) => setF({ ...f, radius: Number(e.target.value) })} />
+        <Field
+          label="Hoa hồng nền tảng %"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={f.commission}
+          onChange={(e) => setF({ ...f, commission: toDecimalText(e.target.value, 2, 3) })}
+        />
+        <Field
+          label="Phí bốc xếp VND"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={String(f.loadingFee)}
+          onChange={(e) => setF({ ...f, loadingFee: toWholeNumber(e.target.value) })}
+        />
+        <Field
+          label="Tiền cọc tối thiểu để nhận đơn VND"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={String(f.minCod)}
+          onChange={(e) => setF({ ...f, minCod: toWholeNumber(e.target.value) })}
+        />
+        <Field
+          label="Bán kính ghép đơn km"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={f.radius}
+          onChange={(e) => setF({ ...f, radius: toDecimalText(e.target.value, 1, 4) })}
+        />
         <Field
           label="Bán kính xác nhận đến nơi m"
-          type="number"
-          min={0}
-          max={MAX_ARRIVAL_RADIUS_M}
-          step="1"
-          value={f.arrival}
-          onChange={(e) => setF({ ...f, arrival: Number(e.target.value) })}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={String(f.arrival)}
+          onChange={(e) => setF({ ...f, arrival: toWholeNumber(e.target.value, String(MAX_ARRIVAL_RADIUS_M).length) })}
           hint={
             f.arrival === 0
               ? 'Đang tắt: tài xế xác nhận đến điểm lấy, thu tiền và giao hàng ở đâu cũng được.'
