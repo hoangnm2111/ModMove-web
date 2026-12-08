@@ -3,18 +3,10 @@ import { MapPinOff } from 'lucide-react';
 import { MAP_PROVIDER } from '../config/map';
 import { MapEmbed } from './MapEmbed';
 import { isValidPoint, type MapViewProps } from './mapTypes';
+import { hasWebGL } from '../utils/webgl';
 
 // maplibre-gl nặng: chỉ tải khi một trang thật sự cần bản đồ
 const MapVinaMap = lazy(() => import('./MapVinaMap'));
-
-const hasWebGL = (): boolean => {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-};
 
 /**
  * Bản đồ dùng chung của web: MapVina GL; nếu tắt bằng `VITE_MAP_PROVIDER=google`, trình duyệt không có WebGL,

@@ -4,7 +4,7 @@ import type { MapViewProps } from './mapTypes';
 
 /* ---- Giả lập maplibre-gl: ghi lại các lần căn khung (fitBounds) và dời tâm (easeTo) ---- */
 const gl = vi.hoisted(() => ({
-  maps: [] as { handlers: Record<string, () => void> }[],
+  maps: [] as { handlers: Record<string, () => void>; style: object | null }[],
   fitBounds: vi.fn(),
   easeTo: vi.fn(),
   state: { inView: true },
@@ -23,7 +23,9 @@ vi.mock('maplibre-gl', () => {
     getBounds() {
       return { contains: () => gl.state.inView };
     }
+    style: object | null = {};
     getSource() {
+      if (!this.style) throw new TypeError("Cannot read properties of null (reading 'getSource')");
       return { setData() {} };
     }
     getLayer() {
@@ -138,5 +140,25 @@ describe('MapVinaMap follow (theo tài xế)', () => {
     const { rerender } = show({ from: pickup, to: dropoff });
     rerender({ from: { lat: 10.85, lng: 106.75 }, to: dropoff });
     expect(gl.fitBounds).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('MapVinaMap mất ngữ cảnh WebGL', () => {
+  it('báo onFail để trang dùng bản đồ dự phòng', () => {
+    const onFail = vi.fn();
+    render(el({ from: pickup, to: dropoff, onFail } as MapViewProps));
+    act(() => gl.maps[0].handlers.load());
+
+    act(() => gl.maps[0].handlers.webglcontextlost());
+
+    expect(onFail).toHaveBeenCalledTimes(1);
+  });
+
+  it('style đã bị maplibre bỏ (null) thì đổi điểm không làm văng lỗi', () => {
+    const r = show({ from: pickup });
+    gl.maps[0].style = null;
+    act(() => gl.maps[0].handlers.webglcontextlost());
+
+    expect(() => r.rerender({ from: pickup, to: dropoff })).not.toThrow();
   });
 });
