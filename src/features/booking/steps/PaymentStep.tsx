@@ -1,5 +1,5 @@
 import React from 'react';
-import { Banknote, QrCode, Ticket } from 'lucide-react';
+import { Banknote, Camera, QrCode, Ticket, Truck } from 'lucide-react';
 import { customerApi } from '../../../api/endpoints';
 import { useQuery } from '../../../api/useQuery';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -23,6 +23,7 @@ interface Props {
 const OptionCard: React.FC<{ active: boolean; onClick: () => void; title: string; desc: string; icon: React.ReactNode }> = ({ active, onClick, title, desc, icon }) => (
   <button
     type="button"
+    aria-pressed={active}
     onClick={onClick}
     className={`text-left p-3 rounded-xl border flex gap-3 items-start transition ${active ? 'border-blue-600 ring-2 ring-blue-600/20 bg-blue-50/40' : 'border-slate-200 bg-white hover:border-slate-400'}`}
   >
@@ -63,7 +64,32 @@ const AvailableCoupons: React.FC<{ selected: string; onPick: (code: string) => v
   );
 };
 
-/** Bước 4 – Dịch vụ, coupon, thanh toán, chính sách (UC-GST-12/14/15/16) */
+/** DECISIONS 6.5: khách chọn có cần tài xế chụp ảnh hàng ở điểm lấy để duyệt trước khi xe chạy (mặc định Có) */
+export const PickupPhotoChoice: React.FC<{ value: boolean; onChange: (v: boolean) => void }> = ({ value, onChange }) => (
+  <section className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3" role="group" aria-labelledby="pickup-photo-question">
+    <h3 id="pickup-photo-question" className="text-sm font-extrabold text-slate-900">
+      Bạn có muốn Tài xế chụp ảnh gửi hàng để xác nhận trước khi di chuyển không?
+    </h3>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <OptionCard
+        active={value}
+        onClick={() => onChange(true)}
+        title="Có"
+        desc="Tài xế chụp ảnh hàng đã xếp lên xe; bạn duyệt ảnh thì xe mới chạy."
+        icon={<Camera className="w-5 h-5 text-blue-600" />}
+      />
+      <OptionCard
+        active={!value}
+        onClick={() => onChange(false)}
+        title="Không"
+        desc="Bỏ qua bước chụp ảnh; xe chạy ngay sau khi lấy hàng."
+        icon={<Truck className="w-5 h-5 text-slate-600" />}
+      />
+    </div>
+  </section>
+);
+
+/** Bước 4 – Dịch vụ, coupon, thanh toán, lựa chọn ảnh lấy hàng, chính sách (UC-GST-12/14/15/16) */
 export const PaymentStep: React.FC<Props> = ({ draft, loadingFee, couponError, discount, errors, onChange, onShowWarranty, onShowProhibited }) => (
   <div className="space-y-4">
     <section className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -109,6 +135,8 @@ export const PaymentStep: React.FC<Props> = ({ draft, loadingFee, couponError, d
         </div>
       )}
     </section>
+
+    <PickupPhotoChoice value={draft.requirePickupPhotos} onChange={(requirePickupPhotos) => onChange({ requirePickupPhotos })} />
 
     <section className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs text-slate-700">
       <label className="flex items-start gap-2.5 cursor-pointer">

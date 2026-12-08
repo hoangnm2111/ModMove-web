@@ -27,6 +27,30 @@ describe('bước thanh toán: nhãn phí bốc xếp lấy số thật từ BE'
   });
 });
 
+describe('bước thanh toán: khách chọn tài xế có chụp ảnh hàng không (DECISIONS 6.5)', () => {
+  const question = 'Bạn có muốn Tài xế chụp ảnh gửi hàng để xác nhận trước khi di chuyển không?';
+
+  it('hiện câu hỏi với hai lựa chọn Có/Không; mặc định Có', () => {
+    render(<PaymentStep draft={filledDraft()} loadingFee={0} {...paymentProps} />);
+    const group = screen.getByRole('group', { name: question });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Có/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Không/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('bấm Không / Có thì cập nhật nháp', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<PaymentStep draft={filledDraft()} loadingFee={0} {...paymentProps} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Không/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ requirePickupPhotos: false });
+
+    rerender(<PaymentStep draft={filledDraft({ requirePickupPhotos: false })} loadingFee={0} {...paymentProps} onChange={onChange} />);
+    expect(screen.getByRole('button', { name: /^Không/ })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /^Có/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ requirePickupPhotos: true });
+  });
+});
+
 describe('bước hàng hoá: loại hàng', () => {
   const renderCargo = (type: string) => {
     const d = filledDraft();

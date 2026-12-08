@@ -117,4 +117,24 @@ describe('nháp đặt xe', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(useBookingDraftStore.getState().draft.pickup.address).toBe('');
   });
+
+  it('tự điền họ tên, SĐT người gửi từ tài khoản vào ô trống; chỉ thế thì không lưu nháp', async () => {
+    const { useBookingDraftStore } = await openPage();
+    useBookingDraftStore.getState().prefillSender('Nguyễn Văn A', '0912345678');
+    const { pickup, dropoff } = useBookingDraftStore.getState().draft;
+    expect(pickup.contactName).toBe('Nguyễn Văn A');
+    expect(pickup.contactPhone).toBe('0912345678');
+    expect(dropoff.contactName).toBe('');
+    expect(dropoff.contactPhone).toBe('');
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('không ghi đè người gửi khách đã nhập', async () => {
+    const { useBookingDraftStore } = await openPage();
+    useBookingDraftStore.getState().setPickup({ contactName: 'Người khác' });
+    useBookingDraftStore.getState().prefillSender('Nguyễn Văn A', '0912345678');
+    const { pickup } = useBookingDraftStore.getState().draft;
+    expect(pickup.contactName).toBe('Người khác');
+    expect(pickup.contactPhone).toBe('0912345678');
+  });
 });

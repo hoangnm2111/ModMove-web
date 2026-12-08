@@ -195,4 +195,6 @@ export interface BookingDraft {
   payerRole: PayerRole;
   agreedNoProhibitedCargo: boolean;
   agreedWarrantyPolicy: boolean;
+  /** DECISIONS 6.5: Có = tài xế chụp 2–5 ảnh hàng ở điểm lấy, khách duyệt rồi xe mới chạy; Không = chạy ngay sau khi lấy hàng */
+  requirePickupPhotos: boolean;
 }

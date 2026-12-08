@@ -146,10 +146,21 @@ const AddVehicleTypeModal: React.FC<{ onClose: () => void; onDone: () => void }>
   );
 };
 
-const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () => Promise<void> }> = ({ s, onSaved }) => {
-  const [f, setF] = useState({ commission: s.commissionRate * 100, loadingFee: s.loadingFee, minCod: s.requiredDeposit, radius: s.matchingRadiusKm });
+/** GB-52: bán kính xác nhận đến nơi tối đa 500 km; 0 = tài xế xác nhận ở đâu cũng được */
+const MAX_ARRIVAL_RADIUS_M = 500_000;
+
+const settingsForm = (s: PlatformSettingsResponse) => ({
+  commission: s.commissionRate * 100,
+  loadingFee: s.loadingFee,
+  minCod: s.requiredDeposit,
+  radius: s.matchingRadiusKm,
+  arrival: s.arrivalRadiusMeters,
+});
+
+export const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () => Promise<void> }> = ({ s, onSaved }) => {
+  const [f, setF] = useState(() => settingsForm(s));
   const [busy, setBusy] = useState(false);
-  useEffect(() => setF({ commission: s.commissionRate * 100, loadingFee: s.loadingFee, minCod: s.requiredDeposit, radius: s.matchingRadiusKm }), [s]);
+  useEffect(() => setF(settingsForm(s)), [s]);
   const save = async () => {
     const patch: Partial<PlatformSettingsResponse> = {};
     const rate = Math.round(f.commission * 100) / 10000;
@@ -157,8 +168,11 @@ const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () => Promi
     if (f.loadingFee !== s.loadingFee) patch.loadingFee = f.loadingFee;
     if (f.minCod !== s.requiredDeposit) patch.requiredDeposit = f.minCod;
     if (f.radius !== s.matchingRadiusKm) patch.matchingRadiusKm = f.radius;
+    if (f.arrival !== s.arrivalRadiusMeters) patch.arrivalRadiusMeters = f.arrival;
     if (Object.keys(patch).length === 0) return toast.info('Chưa có thay đổi.');
     if (rate < 0 || rate >= 1) return toast.error('Tỷ lệ hoa hồng phải từ 0% đến dưới 100%.');
+    if (!Number.isInteger(f.arrival) || f.arrival < 0 || f.arrival > MAX_ARRIVAL_RADIUS_M)
+      return toast.error('Bán kính xác nhận đến nơi phải là số mét nguyên từ 0 đến 500.000 (500 km).');
     setBusy(true);
     try {
       await adminApi.updateSettings(patch);
@@ -179,11 +193,25 @@ const SettingsCard: React.FC<{ s: PlatformSettingsResponse; onSaved: () => Promi
         </Button>
       }
     >
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Field label="Hoa hồng nền tảng %" type="number" step="0.1" value={f.commission} onChange={(e) => setF({ ...f, commission: Number(e.target.value) })} />
         <Field label="Phí bốc xếp VND" type="number" value={f.loadingFee} onChange={(e) => setF({ ...f, loadingFee: Number(e.target.value) })} />
         <Field label="Tiền cọc tối thiểu để nhận đơn VND" type="number" value={f.minCod} onChange={(e) => setF({ ...f, minCod: Number(e.target.value) })} />
         <Field label="Bán kính ghép đơn km" type="number" step="0.5" value={f.radius} onChange={(e) => setF({ ...f, radius: Number(e.target.value) })} />
+        <Field
+          label="Bán kính xác nhận đến nơi m"
+          type="number"
+          min={0}
+          max={MAX_ARRIVAL_RADIUS_M}
+          step="1"
+          value={f.arrival}
+          onChange={(e) => setF({ ...f, arrival: Number(e.target.value) })}
+          hint={
+            f.arrival === 0
+              ? 'Đang tắt: tài xế xác nhận đến điểm lấy, thu tiền và giao hàng ở đâu cũng được.'
+              : 'Tài xế phải cách điểm lấy/giao không quá số mét này. 0 = không kiểm tra, tối đa 500.000 m (500 km).'
+          }
+        />
       </div>
     </Card>
   );

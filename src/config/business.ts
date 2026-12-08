@@ -42,7 +42,8 @@ export const BUSINESS = {
   ALLOWED_PHOTO_TYPES: ['image/jpeg', 'image/png'] as readonly string[],
   MAX_PICKUP_SUBMISSIONS: 5,
   MAX_EVIDENCE_PHOTOS: 5,
-  MATCHING_TIMEOUT_MIN: 10,
+  /** DECISIONS 3.2: cửa sổ ghép đơn 1 ngày (BE ghi đè bằng `rules.matchingTimeoutMinutes`) */
+  MATCHING_TIMEOUT_MIN: 1440,
   UNPAID_ORDER_TIMEOUT_MIN: 30,
   PAYOS_CODE_TTL_MIN: 10,
   COMPLAINT_WINDOW_HOURS: 24,

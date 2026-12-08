@@ -138,6 +138,8 @@ export interface CreateOrderRequest {
   payerRole: PayerRole | null;
   prohibitedGoodsCommitment: boolean;
   expectedTotalFee?: number | null;
+  /** DECISIONS 6.5: khách muốn tài xế chụp ảnh hàng ở điểm lấy để duyệt trước khi xe chạy; bỏ trống = có */
+  requirePickupPhotos?: boolean;
 }
 export interface CreateOrderResponse {
   orderId: number;
@@ -239,6 +241,8 @@ export interface OrderDetailResponse {
   senderPhone?: string | null;
   pickupNote?: string | null;
   dropoffNote?: string | null;
+  /** DECISIONS 6.5: khách chọn duyệt ảnh lấy hàng lúc đặt; không có (BE cũ) = có */
+  requirePickupPhotos?: boolean;
 }
 export interface GeoPoint {
   latitude: number;
@@ -638,6 +642,8 @@ export interface DispatcherOrderDetailResponse {
   sender?: { name: string; phoneNumber: string } | null;
   pickupNote?: string | null;
   dropoffNote?: string | null;
+  /** DECISIONS 6.5: khách chọn duyệt ảnh lấy hàng lúc đặt */
+  requirePickupPhotos?: boolean;
   driver: {
     driverProfileId: number;
     userId: number;
@@ -972,6 +978,8 @@ export interface PlatformSettingsResponse {
   /** Tiền cọc tối thiểu để nhận đơn (BE đổi tên từ minCodDeposit) */
   requiredDeposit: number;
   matchingRadiusKm: number;
+  /** Bán kính (mét) app tài xế yêu cầu khi xác nhận đến nơi, thu tiền, giao hàng (GB-52). 0 = không kiểm tra */
+  arrivalRadiusMeters: number;
 }
 export interface PricingConfigurationResponse {
   vehicleTypes: VehicleTypePricingResponse[];

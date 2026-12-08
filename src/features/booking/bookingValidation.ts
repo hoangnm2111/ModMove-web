@@ -40,9 +40,10 @@ export function validateCargo(d: BookingDraft): StepErrors {
   if (!(c.weightKg > 0)) e['cargo.weightKg'] = msg('MSG03', { field_name: 'Khối lượng', constraints: 'lớn hơn 0 kg' });
   const { lengthCm, widthCm, heightCm } = c.largestItem;
   if (!(lengthCm > 0 && widthCm > 0 && heightCm > 0)) {
-    e['cargo.largestItem'] = msg('MSG03', { field_name: 'Kích thước kiện lớn nhất', constraints: 'dài, rộng, cao lớn hơn 0 cm' });
+    // Cùng câu với app mobile
+    e['cargo.largestItem'] = 'Nhập đủ dài, rộng, cao (cm): dài của món dài nhất, rộng của món rộng nhất, cao của món cao nhất.';
   } else if (![lengthCm, widthCm, heightCm].every(Number.isInteger)) {
-    e['cargo.largestItem'] = msg('MSG03', { field_name: 'Kích thước kiện lớn nhất', constraints: 'dài, rộng, cao là số nguyên (cm)' }); // BE nhận số nguyên
+    e['cargo.largestItem'] = msg('MSG03', { field_name: 'Kích thước lớn nhất', constraints: 'dài, rộng, cao là số nguyên (cm)' }); // BE nhận số nguyên
   }
   if ((cargoNotes(c) ?? '').length > BUSINESS.MAX_NOTE_LENGTH) {
     e['cargo.specialNotes'] = msg('MSG03', { field_name: 'Mô tả và ghi chú bốc xếp', constraints: `tổng cộng tối đa ${BUSINESS.MAX_NOTE_LENGTH} ký tự` });

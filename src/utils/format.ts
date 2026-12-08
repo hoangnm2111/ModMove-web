@@ -16,6 +16,21 @@ export function formatDistance(km: number): string {
   return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
 
+/** Kích thước khách khai khi đặt đơn, ghi rõ từng chiều để không nhầm thứ tự: "Dài 100 × Rộng 130 × Cao 100 cm". */
+export function formatDimensions(d: { lengthCm: number; widthCm: number; heightCm: number }): string {
+  return `Dài ${d.lengthCm} × Rộng ${d.widthCm} × Cao ${d.heightCm} cm`;
+}
+
+/** Khoảng thời gian tính bằng phút → "1 ngày", "2 giờ", "1 giờ 30 phút", "10 phút". */
+export function formatMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m > 0 && m % 1440 === 0) return `${m / 1440} ngày`;
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  if (h === 0) return `${rest} phút`;
+  return rest === 0 ? `${h} giờ` : `${h} giờ ${rest} phút`;
+}
+
 /** Quãng đường trong ô Ước tính cước phí: làm tròn LÊN (không bao giờ thấp hơn thực tế), không hiện số lẻ. */
 export function formatDistanceCeil(km: number): string {
   return `${Math.ceil(km)} km`;

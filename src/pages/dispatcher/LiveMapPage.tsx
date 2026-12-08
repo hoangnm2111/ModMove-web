@@ -123,7 +123,7 @@ export const LiveMapPage: React.FC = () => {
                             <div className="flex flex-wrap gap-1">
                               {r.matchingTimeoutSoon && (
                                 <span className="text-[10px] font-bold text-amber-700 flex items-center gap-0.5">
-                                  <Clock className="w-3 h-3" /> Sắp hết 10'
+                                  <Clock className="w-3 h-3" /> Sắp hết hạn ghép (≤ 1 giờ)
                                 </span>
                               )}
                               {r.awaitingPickupApproval && (

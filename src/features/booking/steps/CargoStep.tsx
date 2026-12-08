@@ -86,7 +86,8 @@ export const CargoStep: React.FC<Props> = ({ cargo, errors, onChange }) => {
         />
       </div>
       <div>
-        <span className="block text-xs font-bold text-slate-700 mb-1">Kích thước kiện lớn nhất cm *</span>
+        <span className="block text-xs font-bold text-slate-700">Kích thước lớn nhất (cm) *</span>
+        <p className="mb-1 text-[11px] text-slate-500">Dài: chiều dài của món dài nhất · Rộng: chiều rộng của món rộng nhất · Cao: chiều cao của món cao nhất.</p>
         <div className="grid grid-cols-3 gap-2">
           {(['lengthCm', 'widthCm', 'heightCm'] as const).map((k, i) => (
             <Field

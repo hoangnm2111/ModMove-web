@@ -241,14 +241,14 @@ const ComplaintDrawer: React.FC<{ id: number; onClose: () => void; onChanged: ()
                   <SectionTitle>
                     Hàng khách khai báo – {c.order.cargo.cargoTypeName ?? c.order.cargo.cargoType} ({c.order.cargo.quantity} kiện, {c.order.cargo.weightKg} kg)
                   </SectionTitle>
-                  <PhotoGrid urls={c.order.cargo.photoUrls} size="sm" />
+                  <PhotoGrid urls={c.order.cargo.photoUrls} size="sm" emptyText="Không có ảnh hàng" />
                 </div>
               )}
               {c.verificationEvidence ? (
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
                     <SectionTitle right={<Pill tone={PROOF_STATUS[c.verificationEvidence.proofStatus]} />}>Ảnh lấy hàng</SectionTitle>
-                    <PhotoGrid urls={c.verificationEvidence.pickupPhotoUrls} size="sm" />
+                    <PhotoGrid urls={c.verificationEvidence.pickupPhotoUrls} size="sm" emptyText="Tài xế không gửi ảnh lấy hàng" />
                   </div>
                   <div>
                     <SectionTitle>POD</SectionTitle>

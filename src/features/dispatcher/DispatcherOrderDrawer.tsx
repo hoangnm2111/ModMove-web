@@ -12,7 +12,7 @@ import { INCIDENT_DECISION, INCIDENT_STATUS, INCIDENT_TYPE, PAYER_ROLE, PAYMENT_
 import { Card, DataState, Drawer, KV, PhotoGrid, Pill, SectionTitle, Select, StatusPill, StatusTimeline } from '../../components/ui/kit';
 import { mapsLink } from '../../components/MapEmbed';
 import { MapView } from '../../components/MapView';
-import { formatCurrency, formatDateTime, timeAgo } from '../../utils/format';
+import { formatCurrency, formatDateTime, formatDimensions, timeAgo } from '../../utils/format';
 
 /** UC-DIS-01 bước 6 – Chi tiết đầy đủ đơn cho Dispatcher: GET /dispatcher/Orders/{id} */
 export const DispatcherOrderDrawer: React.FC<{ orderId: number; onClose: () => void; onOpenIncident?: (id: number) => void }> = ({ orderId, onClose, onOpenIncident }) => {
@@ -156,19 +156,26 @@ export const DispatcherOrderDrawer: React.FC<{ orderId: number; onClose: () => v
               {o.cargo && (
                 <div className="mb-3">
                   <KV label="Loại hàng">{o.cargo.cargoTypeName ?? o.cargo.cargoType}</KV>
-                  <KV label="SL / KL / Kích thước">
-                    {o.cargo.quantity} kiện • {o.cargo.weightKg} kg • {o.cargo.lengthCm}×{o.cargo.widthCm}×{o.cargo.heightCm} cm
+                  <KV label="SL / KL">
+                    {o.cargo.quantity} kiện • {o.cargo.weightKg} kg
                   </KV>
+                  <KV label="Kích thước lớn nhất">{formatDimensions(o.cargo)}</KV>
+                  <KV label="Ảnh lấy hàng">{o.requirePickupPhotos === false ? 'Khách không yêu cầu' : 'Khách yêu cầu duyệt (2–5 ảnh)'}</KV>
                   {o.cargo.specialNotes && <KV label="Ghi chú">{o.cargo.specialNotes}</KV>}
                   <SectionTitle>Ảnh khách khai báo</SectionTitle>
-                  <PhotoGrid urls={o.cargo.photoUrls} size="sm" />
+                  <PhotoGrid urls={o.cargo.photoUrls} size="sm" emptyText="Không có ảnh hàng" />
                 </div>
               )}
               {o.proof ? (
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <SectionTitle right={<Pill tone={PROOF_STATUS[o.proof.proofStatus]} />}>Ảnh lấy hàng (lần {o.proof.pickupSubmissionCount}/5)</SectionTitle>
-                    <PhotoGrid urls={o.proof.pickupPhotoUrls} size="sm" />
+                    {o.proof.pickupPhotoUrls.length === 0 ? (
+                      // DECISIONS 6.5: không có ảnh thì chuyến đi thẳng InTransit, khách không duyệt
+                      <SectionTitle>Ảnh lấy hàng</SectionTitle>
+                    ) : (
+                      <SectionTitle right={<Pill tone={PROOF_STATUS[o.proof.proofStatus]} />}>Ảnh lấy hàng (lần {o.proof.pickupSubmissionCount}/5)</SectionTitle>
+                    )}
+                    <PhotoGrid urls={o.proof.pickupPhotoUrls} size="sm" emptyText="Tài xế không gửi ảnh lấy hàng" />
                     {o.proof.rejectionReason && <p className="text-[11px] text-rose-600 mt-1">Khách từ chối: {o.proof.rejectionReason}</p>}
                   </div>
                   <div>

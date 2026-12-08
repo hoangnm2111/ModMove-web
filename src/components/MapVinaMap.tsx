@@ -40,7 +40,7 @@ const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to,
   const hasTo = isValidPoint(to);
   const hasPoint = isValidPoint(point);
   const given = routePolyline !== undefined;
-  const road = useRoadRoute(given ? null : from, given ? null : to);
+  const road = useRoadRoute(given ? null : from, given ? null : to, !!follow);
   const line = useMemo(() => {
     if (!given) return road.line;
     const decoded = routePolyline ? decodePolyline(routePolyline) : [];

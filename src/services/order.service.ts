@@ -399,6 +399,7 @@ export const orderService = {
         payerRole: draft.paymentMethod === 'Cash' ? draft.payerRole : null,
         prohibitedGoodsCommitment: draft.agreedNoProhibitedCargo,
         expectedTotalFee: est?.fare.total,
+        requirePickupPhotos: draft.requirePickupPhotos,
       });
       const order = await this.loadOrderDetail(String(data.orderId));
       return order;
