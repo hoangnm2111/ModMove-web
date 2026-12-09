@@ -190,6 +190,14 @@ export const SectionTitle: React.FC<{ children: React.ReactNode; right?: React.R
 );
 
 /** Lưới ảnh có xem phóng to */
+/** Link ảnh được BE ký lại mỗi lần tải đơn (chỉ phần query đổi): giữ link đang hiển thị, chỉ đổi khi ảnh khác hoặc link cũ hết hạn (onError) để không chớp trắng khi màn hình tự làm mới. */
+const baseOf = (u: string) => u.split('?')[0];
+const StableImg: React.FC<{ url: string; alt: string; className?: string }> = ({ url, alt, className }) => {
+  const [src, setSrc] = useState(url);
+  if (baseOf(src) !== baseOf(url)) setSrc(url);
+  return <img src={src} alt={alt} className={className} decoding="async" onError={() => src !== url && setSrc(url)} />;
+};
+
 export const PhotoGrid: React.FC<{ urls: (string | null | undefined)[]; size?: 'sm' | 'md'; emptyText?: string }> = ({ urls, size = 'md', emptyText = 'Chưa có ảnh' }) => {
   const list = urls.filter(Boolean) as string[];
   const [open, setOpen] = useState<string | null>(null);
@@ -205,7 +213,7 @@ export const PhotoGrid: React.FC<{ urls: (string | null | undefined)[]; size?: '
       <div className="flex flex-wrap gap-2">
         {list.map((u, i) => (
           <button key={i} type="button" onClick={() => setOpen(u)} className={cx(dim, 'rounded-xl overflow-hidden border border-slate-200 hover:ring-2 ring-blue-500')}>
-            <img src={u} alt={`Ảnh ${i + 1}`} className="w-full h-full object-cover" />
+            <StableImg url={u} alt={`Ảnh ${i + 1}`} className="w-full h-full object-cover" />
           </button>
         ))}
       </div>
