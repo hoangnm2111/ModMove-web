@@ -65,9 +65,9 @@ export const COMPLAINT_STAGE: Record<T.ComplaintStage, Tone> = {
   Closed: tone('Đã đóng', 'bg-slate-100 text-slate-600 border-slate-200'),
 };
 export const PROOF_STATUS: Record<T.ProofStatus, Tone> = {
-  Pending: tone('Chờ khách duyệt', 'bg-amber-50 text-amber-700 border-amber-200'),
-  Verified: tone('Khách đã duyệt', 'bg-emerald-50 text-emerald-700 border-emerald-200'),
-  Rejected: tone('Khách từ chối', 'bg-rose-50 text-rose-700 border-rose-200'),
+  Pending: tone('Chưa ghi nhận', 'bg-amber-50 text-amber-700 border-amber-200'),
+  Verified: tone('Đã ghi nhận', 'bg-emerald-50 text-emerald-700 border-emerald-200'),
+  Rejected: tone('Khách từ chối (đơn cũ)', 'bg-rose-50 text-rose-700 border-rose-200'),
 };
 export const APPROVAL_STATUS: Record<T.ApprovalStatus, Tone> = {
   Pending: tone('Chờ duyệt', 'bg-amber-50 text-amber-700 border-amber-200'),

@@ -31,7 +31,6 @@ export const createEmptyDraft = (): BookingDraft => ({
   payerRole: 'Sender',
   agreedNoProhibitedCargo: false,
   agreedWarrantyPolicy: false,
-  requirePickupPhotos: true,
 });
 
 /** Họ tên, SĐT người gửi đã tự điền từ tài khoản: không tính là khách nhập, để khỏi lưu và hỏi lại một nháp trống */

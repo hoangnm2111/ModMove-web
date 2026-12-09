@@ -160,7 +160,6 @@ export const DispatcherOrderDrawer: React.FC<{ orderId: number; onClose: () => v
                     {o.cargo.quantity} kiện • {o.cargo.weightKg} kg
                   </KV>
                   <KV label="Kích thước lớn nhất">{formatDimensions(o.cargo)}</KV>
-                  <KV label="Ảnh lấy hàng">{o.requirePickupPhotos === false ? 'Khách không yêu cầu' : 'Khách yêu cầu duyệt (2–5 ảnh)'}</KV>
                   {o.cargo.specialNotes && <KV label="Ghi chú">{o.cargo.specialNotes}</KV>}
                   <SectionTitle>Ảnh khách khai báo</SectionTitle>
                   <PhotoGrid urls={o.cargo.photoUrls} size="sm" emptyText="Không có ảnh hàng" />
@@ -169,14 +168,8 @@ export const DispatcherOrderDrawer: React.FC<{ orderId: number; onClose: () => v
               {o.proof ? (
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    {o.proof.pickupPhotoUrls.length === 0 ? (
-                      // DECISIONS 6.5: không có ảnh thì chuyến đi thẳng InTransit, khách không duyệt
-                      <SectionTitle>Ảnh lấy hàng</SectionTitle>
-                    ) : (
-                      <SectionTitle right={<Pill tone={PROOF_STATUS[o.proof.proofStatus]} />}>Ảnh lấy hàng (lần {o.proof.pickupSubmissionCount}/5)</SectionTitle>
-                    )}
+                    <SectionTitle right={o.proof.pickupPhotoUrls.length === 0 ? undefined : <Pill tone={PROOF_STATUS[o.proof.proofStatus]} />}>Ảnh lấy hàng</SectionTitle>
                     <PhotoGrid urls={o.proof.pickupPhotoUrls} size="sm" emptyText="Tài xế không gửi ảnh lấy hàng" />
-                    {o.proof.rejectionReason && <p className="text-[11px] text-rose-600 mt-1">Khách từ chối: {o.proof.rejectionReason}</p>}
                   </div>
                   <div>
                     <SectionTitle>POD</SectionTitle>

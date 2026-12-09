@@ -40,15 +40,11 @@ const order = (patch: Partial<OrderDetailResponse>): OrderDetailResponse =>
 const show = (o: OrderDetailResponse) =>
   render(<NextAction order={o} hasOpenComplaint={false} hasClosedComplaint={false} rated={false} onModal={() => {}} onReload={async () => {}} />);
 
-describe('NextAction: tài xế đến điểm lấy theo lựa chọn ảnh của khách (DECISIONS 6.5)', () => {
-  it('khách chọn Có (mặc định): báo tài xế chụp ảnh để duyệt', () => {
+describe('NextAction: tài xế đến điểm lấy (DECISIONS 6.3)', () => {
+  it('báo tài xế chụp ảnh làm bằng chứng, khách không duyệt', () => {
     show(order({}));
-    expect(screen.getByText(/chụp ảnh lấy hàng để bạn duyệt/)).toBeInTheDocument();
-  });
-
-  it('khách chọn Không: xe chạy ngay sau khi lấy hàng', () => {
-    show(order({ requirePickupPhotos: false }));
-    expect(screen.getByText(/không cần ảnh lấy hàng nên xe chạy ngay/)).toBeInTheDocument();
+    expect(screen.getByText(/chụp ảnh lấy hàng làm bằng chứng/)).toBeInTheDocument();
+    expect(screen.queryByText(/Duyệt ảnh/)).not.toBeInTheDocument();
   });
 });
 

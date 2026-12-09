@@ -114,7 +114,6 @@ describe('gửi đơn (createOrder)', () => {
       payerRole: 'Sender',
       prohibitedGoodsCommitment: true,
       expectedTotalFee: 154_000,
-      requirePickupPhotos: true, // mặc định Có (DECISIONS 6.5)
     });
     expect(body.cargo.specialNotes).toBe('Tủ lạnh • Dễ vỡ');
     expect(order.code).toBe('MM9');
@@ -131,14 +130,6 @@ describe('gửi đơn (createOrder)', () => {
     expect(body.pickupNote).toBeNull();
     expect(body.dropoffNote).toBeNull();
     expect(body.payerRole).toBeNull();
-  });
-
-  it('khách chọn không cần tài xế chụp ảnh hàng: gửi requirePickupPhotos false', async () => {
-    placeOrder();
-
-    await orderService.createOrder(filledDraft({ requirePickupPhotos: false }), customer, 154_000);
-
-    expect(http.post.mock.calls[1][1].requirePickupPhotos).toBe(false);
   });
 
   it('giá đổi ngay trước khi gửi: không tạo đơn, báo giá mới', async () => {

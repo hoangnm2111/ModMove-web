@@ -24,7 +24,7 @@ import { useQuery } from '../../api/useQuery';
 import { INCIDENT_DECISION, INCIDENT_STATUS, INCIDENT_TYPE, ORDER_FLOW, ORDER_STATUS, PAYER_ROLE, PAYMENT_STATUS, PAYMENT_TX_STATUS, PROOF_STATUS, REFUND_SOURCE, REFUND_STATUS } from '../../api/labels';
 import type { MyIncidentResponse, MyRefundDetailResponse, OrderDetailResponse } from '../../api/types';
 import { PayoutAccountModal } from '../../features/customer/PayoutAccountForm';
-import { CancelOrderModal, ComplaintModal, IncidentRefundModal, RatingModal, RejectPickupModal, ReplyInfoModal, ReportIncidentModal } from '../../features/customer/CustomerModals';
+import { CancelOrderModal, ComplaintModal, IncidentRefundModal, RatingModal, ReplyInfoModal, ReportIncidentModal } from '../../features/customer/CustomerModals';
 import { PayOsPaymentModal } from '../../features/payment/PayOsPaymentModal';
 import { useBookingDraftStore } from '../../store/useBookingDraftStore';
 import { errorMessage } from '../../services/mock/storage';
@@ -39,7 +39,7 @@ const H = 3_600_000;
 const ACTIVE_TRACK = ['Accepted', 'Arrived', 'PickedUp', 'InTransit'];
 
 type ModalState =
-  | { kind: 'cancel' | 'rejectPickup' | 'complaint' | 'incident' | 'rate' | 'pay' }
+  | { kind: 'cancel' | 'complaint' | 'incident' | 'rate' | 'pay' }
   | { kind: 'incidentRefund'; incident: MyIncidentResponse }
   | { kind: 'reply'; refund: MyRefundDetailResponse }
   | { kind: 'payout'; refund: MyRefundDetailResponse }
@@ -205,7 +205,6 @@ export const OrderDetailPage: React.FC = () => {
       </div>
 
       {modal?.kind === 'cancel' && <CancelOrderModal order={o} onClose={() => setModal(null)} onDone={done} />}
-      {modal?.kind === 'rejectPickup' && <RejectPickupModal order={o} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'complaint' && <ComplaintModal order={o} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'incident' && <ReportIncidentModal order={o} onClose={() => setModal(null)} onDone={done} />}
       {modal?.kind === 'incidentRefund' && <IncidentRefundModal order={o} incident={modal.incident} onClose={() => setModal(null)} onDone={done} />}
@@ -296,11 +295,9 @@ export const NextAction: React.FC<{
   hasOpenComplaint: boolean;
   hasClosedComplaint: boolean;
   rated: boolean;
-  onModal: (k: 'cancel' | 'rejectPickup' | 'complaint' | 'incident' | 'rate' | 'pay') => void;
+  onModal: (k: 'cancel' | 'complaint' | 'incident' | 'rate' | 'pay') => void;
   onReload: () => Promise<void>;
 }> = ({ order: o, dropoffArrivedAt, hasOpenComplaint, hasClosedComplaint, rated, onModal, onReload }) => {
-  // Tài xế có sự cố mở: khách chưa duyệt được ảnh lấy hàng (BE trả INCIDENT_PENDING), vẫn từ chối được
-  const driverIncidentPending = !!o.pendingDriverIncidentId;
   usePublicConfig(); // vẽ lại khi BE trả số thật (hạn thanh toán, hạn khiếu nại, hạn đánh giá)
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -387,47 +384,13 @@ export const NextAction: React.FC<{
         'bg-indigo-50 border-indigo-200',
         <Navigation className="w-5 h-5 text-indigo-600" />,
         'Tài xế đã đến điểm lấy hàng',
-        // DECISIONS 6.5: theo lựa chọn của khách lúc đặt đơn
-        o.requirePickupPhotos === false
-          ? 'Tài xế đang kiểm hàng. Bạn đã chọn không cần ảnh lấy hàng nên xe chạy ngay sau khi lấy hàng. Từ bước này không tự huỷ được; nếu có vấn đề hãy báo sự cố.'
-          : 'Tài xế đang kiểm hàng và chụp ảnh lấy hàng để bạn duyệt; bạn đồng ý thì xe mới chạy. Từ bước này không tự huỷ được; nếu có vấn đề hãy báo sự cố.',
+        // DECISIONS 6.3: ảnh lấy hàng là bằng chứng của tài xế, khách không duyệt
+        'Tài xế đang kiểm hàng và chụp ảnh lấy hàng làm bằng chứng, xong là xe chạy ngay. Từ bước này không tự huỷ được; nếu có vấn đề hãy báo sự cố.',
         <Button size="sm" variant="outline" onClick={() => onModal('incident')}>
           <AlertTriangle className="w-4 h-4 mr-1" /> Báo sự cố
         </Button>
       );
-    case 'PickedUp': {
-      const pending = o.proof?.proofStatus === 'Pending';
-      if (pending)
-        return box(
-          'bg-purple-50 border-purple-200',
-          <CheckCircle2 className="w-5 h-5 text-purple-600" />,
-          `Duyệt ảnh lấy hàng (lần gửi ${o.proof?.pickupSubmissionCount ?? 1}/5)`,
-          driverIncidentPending ? (
-            <>
-              Kiểm tra ảnh hàng tài xế vừa chụp bên dưới. <b className="text-rose-700">Chưa duyệt được khi tài xế đang có sự cố</b>; bạn vẫn có thể từ chối để tài xế chụp lại.
-            </>
-          ) : (
-            'Kiểm tra ảnh hàng tài xế vừa chụp bên dưới. Chuyến chỉ bắt đầu sau khi bạn duyệt.'
-          ),
-          <>
-            <Button size="sm" isLoading={busy} disabled={driverIncidentPending} onClick={() => run(() => customerApi.reviewPickup(o.id, true), 'Đã duyệt ảnh. Tài xế bắt đầu vận chuyển.')}>
-              <CheckCircle2 className="w-4 h-4 mr-1" /> Duyệt ảnh, cho xuất phát
-            </Button>
-            <Button size="sm" variant="danger" onClick={() => onModal('rejectPickup')}>
-              Từ chối, chụp lại
-            </Button>
-          </>
-        );
-      return box(
-        'bg-purple-50 border-purple-200',
-        <Clock className="w-5 h-5 text-purple-600" />,
-        'Đang chờ tài xế gửi lại ảnh lấy hàng',
-        o.proof?.rejectionReason ? `Bạn đã từ chối: “${o.proof.rejectionReason}”.` : 'Tài xế sẽ gửi ảnh để bạn duyệt.',
-        <Button size="sm" variant="outline" onClick={() => onModal('incident')}>
-          <AlertTriangle className="w-4 h-4 mr-1" /> Báo sự cố
-        </Button>
-      );
-    }
+    case 'PickedUp': // đã bỏ bước duyệt (DECISIONS 6.3): đơn cũ chỉ ở đây tức thời
     case 'InTransit':
       if (dropoffArrivedAt) {
         const payCash = o.paymentMethod === 'Cash' && o.payerRole === 'Receiver' && o.paymentStatus !== 'Paid';
@@ -610,15 +573,12 @@ export const TrackingCard: React.FC<{
 const ProofCard: React.FC<{ order: OrderDetailResponse }> = ({ order: o }) => {
   if (!o.proof) return null;
   const p = o.proof;
-  // DECISIONS 6.5: tài xế không gửi ảnh lấy hàng thì không có gì để duyệt, không hiện trạng thái/lần gửi
-  const noPickupPhotos = p.pickupPhotoUrls.length === 0;
   return (
-    <Card title="Bằng chứng lấy hàng & giao hàng" actions={noPickupPhotos ? undefined : <Pill tone={PROOF_STATUS[p.proofStatus]} />}>
+    <Card title="Bằng chứng lấy hàng & giao hàng" actions={p.pickupPhotoUrls.length === 0 ? undefined : <Pill tone={PROOF_STATUS[p.proofStatus]} />}>
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
-          <SectionTitle right={noPickupPhotos ? undefined : <span className="text-[11px] text-slate-400">Lần gửi {p.pickupSubmissionCount}/{BUSINESS.MAX_PICKUP_SUBMISSIONS}</span>}>Ảnh lấy hàng</SectionTitle>
+          <SectionTitle>Ảnh lấy hàng</SectionTitle>
           <PhotoGrid urls={p.pickupPhotoUrls} emptyText="Tài xế không gửi ảnh lấy hàng" />
-          {p.rejectionReason && <p className="text-[11px] text-rose-600 mt-2">Lý do từ chối gần nhất: {p.rejectionReason}</p>}
         </div>
         <div>
           <SectionTitle>Ảnh giao hàng</SectionTitle>
@@ -661,7 +621,6 @@ const CargoCard: React.FC<{ order: OrderDetailResponse }> = ({ order: o }) => (
           {o.cargo.quantity} kiện • {o.cargo.weightKg} kg
         </KV>
         <KV label="Kích thước lớn nhất">{formatDimensions(o.cargo)}</KV>
-        <KV label="Ảnh lấy hàng">{o.requirePickupPhotos === false ? 'Không cần tài xế chụp' : 'Tài xế chụp, bạn duyệt trước khi xe chạy'}</KV>
         {o.cargo.specialNotes && <KV label="Ghi chú">{o.cargo.specialNotes}</KV>}
         <div className="pt-1">
           <PhotoGrid urls={o.cargo.photoUrls} size="sm" emptyText="Không có ảnh hàng" />

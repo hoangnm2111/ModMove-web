@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Star } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/Button';
-import { Banner, toast } from '../../components/ui/feedback';
+import { toast } from '../../components/ui/feedback';
 import { TextArea, inputClass } from '../../components/ui/Field';
 import { PhotoUploader } from '../../components/ui/PhotoUploader';
 import { customerApi, publicApi } from '../../api/endpoints';
@@ -79,50 +79,6 @@ export const CancelOrderModal: React.FC<BaseProps & { order: OrderDetailResponse
       <div className="space-y-3">
         <ReasonPicker load={publicApi.cancellationReasons} value={code} onChange={setCode} />
         <TextArea label={code === 'OTHER' ? 'Ghi rõ lý do *' : 'Ghi chú thêm'} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
-      </div>
-    </Modal>
-  );
-};
-
-/* ------------------------------------------------------------ Từ chối ảnh lấy hàng (UC-CUS-12) */
-export const RejectPickupModal: React.FC<BaseProps & { order: OrderDetailResponse }> = ({ order, onClose, onDone }) => {
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const count = order.proof?.pickupSubmissionCount ?? 0;
-  const submit = async () => {
-    if (!reason.trim()) return toast.error('Vui lòng nêu lý do từ chối để tài xế chụp lại.');
-    setBusy(true);
-    try {
-      await customerApi.reviewPickup(order.id, false, reason.trim());
-      toast.success('Đã từ chối ảnh. Tài xế sẽ kiểm tra và chụp lại.');
-      onDone();
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Modal
-      open
-      title="Từ chối ảnh lấy hàng"
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Đóng
-          </Button>
-          <Button variant="danger" size="sm" onClick={submit} isLoading={busy}>
-            Gửi từ chối
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-3">
-        <Banner kind="warning">
-          Đây là lần gửi ảnh thứ {count}/5. Sau lần từ chối thứ 5, tài xế phải báo sự cố để Dispatcher xử lý.
-        </Banner>
-        <TextArea label="Lý do từ chối *" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
       </div>
     </Modal>
   );

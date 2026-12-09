@@ -138,8 +138,6 @@ export interface CreateOrderRequest {
   payerRole: PayerRole | null;
   prohibitedGoodsCommitment: boolean;
   expectedTotalFee?: number | null;
-  /** DECISIONS 6.5: khách muốn tài xế chụp ảnh hàng ở điểm lấy để duyệt trước khi xe chạy; bỏ trống = có */
-  requirePickupPhotos?: boolean;
 }
 export interface CreateOrderResponse {
   orderId: number;
@@ -189,8 +187,6 @@ export interface DriverResponse {
 export interface ProofResponse {
   pickupPhotoUrls: string[];
   proofStatus: ProofStatus;
-  pickupSubmissionCount: number;
-  rejectionReason: string | null;
   deliveryPhotoUrl: string | null;
   deliveredAt: string | null;
 }
@@ -241,8 +237,6 @@ export interface OrderDetailResponse {
   senderPhone?: string | null;
   pickupNote?: string | null;
   dropoffNote?: string | null;
-  /** DECISIONS 6.5: khách chọn duyệt ảnh lấy hàng lúc đặt; không có (BE cũ) = có */
-  requirePickupPhotos?: boolean;
 }
 export interface GeoPoint {
   latitude: number;
@@ -342,7 +336,7 @@ export interface DriverTripDetailResponse {
   paymentStatus: PaymentStatus;
   cashToCollect: number;
   cargo: { cargoType: string; cargoTypeName: string | null; quantity: number; weightKg: number; lengthCm: number; widthCm: number; heightCm: number; photoUrls: string[]; specialNotes: string | null };
-  proof: { pickupPhotoUrls: string[]; proofStatus: ProofStatus; pickupSubmissionCount: number; remainingPickupSubmissions: number; rejectionReason: string | null; deliveryPhotoUrl: string | null } | null;
+  proof: { pickupPhotoUrls: string[]; proofStatus: ProofStatus; deliveryPhotoUrl: string | null } | null;
   statusHistories: { fromStatus: OrderStatus | null; toStatus: OrderStatus; changedByRole: string; note: string | null; changedAt: string }[];
   /** Sự cố trên đơn; sự cố không do tài xế báo chỉ có câu mô tả chung (8.3). */
   incidents: { id: number; incidentType: IncidentType; description: string; reportedByYou: boolean; resolutionStatus: IncidentResolutionStatus }[];
@@ -569,7 +563,6 @@ export interface DispatcherOrderListItemResponse {
   licensePlate: string | null;
   vehicleTypeName: string;
   matchingTimeoutSoon: boolean;
-  awaitingPickupApproval: boolean;
   openIncidentId: number | null;
   createdAt: string;
   paidAt: string | null;
@@ -642,8 +635,6 @@ export interface DispatcherOrderDetailResponse {
   sender?: { name: string; phoneNumber: string } | null;
   pickupNote?: string | null;
   dropoffNote?: string | null;
-  /** DECISIONS 6.5: khách chọn duyệt ảnh lấy hàng lúc đặt */
-  requirePickupPhotos?: boolean;
   driver: {
     driverProfileId: number;
     userId: number;
@@ -658,8 +649,6 @@ export interface DispatcherOrderDetailResponse {
   proof: {
     pickupPhotoUrls: string[];
     proofStatus: ProofStatus;
-    pickupSubmissionCount: number;
-    rejectionReason: string | null;
     deliveryPhotoUrl: string | null;
     deliveryCompletionTime: string | null;
   } | null;

@@ -73,7 +73,6 @@ describe('cấu hình công khai từ BE', () => {
     expect(ERROR_MESSAGES.RATING_WINDOW_CLOSED).toContain('36 giờ');
     expect(ERROR_MESSAGES.FILE_TOO_LARGE).toContain('3 MB');
     expect(ERROR_MESSAGES.TOO_MANY_PHOTOS).toContain('2 ảnh');
-    expect(ERROR_MESSAGES.PICKUP_PHOTO_LIMIT).toContain('3 lần');
     expect(msg('MSG11')).toContain('20 phút');
   });
 

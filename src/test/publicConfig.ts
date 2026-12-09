@@ -11,7 +11,6 @@ export const publicConfig = (patch: Partial<PublicConfig> = {}, rules: Partial<P
     maxPhotoSizeMb: 3,
     maxOrderNoteLength: 300,
     minPickupPhotos: 2,
-    maxPickupSubmissions: 3,
     maxEvidencePhotos: 2,
     matchingTimeoutMinutes: 15,
     unpaidPaymentMinutes: 45,

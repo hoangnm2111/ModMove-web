@@ -70,7 +70,7 @@ describe('TrackingCard bản đồ', () => {
 });
 
 describe('reassignedAfterPickup', () => {
-  const proof = { pickupPhotoUrls: [], proofStatus: 'Pending', pickupSubmissionCount: 0, rejectionReason: null, deliveryPhotoUrl: null, deliveredAt: null } as unknown as OrderDetailResponse['proof'];
+  const proof = { pickupPhotoUrls: [], proofStatus: 'Verified', deliveryPhotoUrl: null, deliveredAt: null } as unknown as OrderDetailResponse['proof'];
   const h = (fromStatus: StatusHistoryResponse['fromStatus'], toStatus: StatusHistoryResponse['toStatus'], changedByRole: string): StatusHistoryResponse => ({
     fromStatus,
     toStatus,

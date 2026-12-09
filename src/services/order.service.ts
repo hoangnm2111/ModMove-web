@@ -184,7 +184,7 @@ interface OrderDetailDto {
   createdAt: string;
   cargo: { cargoType: string; quantity: number; weightKg: number; lengthCm: number; widthCm: number; heightCm: number; photoUrls: string[]; specialNotes?: string; cargoTypeName?: string };
   driver: { fullName: string; phoneNumber: string; licensePlate?: string } | null;
-  proof: { pickupPhotoUrls: string[]; proofStatus: 'Pending' | 'Verified' | 'Rejected'; pickupSubmissionCount: number; rejectionReason?: string; deliveryPhotoUrl?: string; deliveredAt?: string } | null;
+  proof: { pickupPhotoUrls: string[]; proofStatus: 'Pending' | 'Verified' | 'Rejected'; deliveryPhotoUrl?: string; deliveredAt?: string } | null;
   history: { fromStatus: OrderStatus | null; toStatus: OrderStatus; changedByRole: string; note?: string; changedAt: string }[];
   couponCode?: string;
   payment: { transactionStatus: string; checkoutUrl?: string; expiresAt?: string; paidAt?: string; isExpired: boolean } | null;
@@ -235,8 +235,6 @@ function detailToOrder(d: OrderDetailDto, customer: Pick<User, 'id' | 'fullName'
     proof: d.proof
       ? {
           pickupPhotos: d.proof.pickupPhotoUrls,
-          pickupSubmissionCount: d.proof.pickupSubmissionCount,
-          pickupRejectReason: d.proof.rejectionReason,
           pickupStatus: d.proof.proofStatus,
           deliveryPhoto: d.proof.deliveryPhotoUrl,
           deliveredAt: d.proof.deliveredAt,
@@ -399,7 +397,6 @@ export const orderService = {
         payerRole: draft.paymentMethod === 'Cash' ? draft.payerRole : null,
         prohibitedGoodsCommitment: draft.agreedNoProhibitedCargo,
         expectedTotalFee: est?.fare.total,
-        requirePickupPhotos: draft.requirePickupPhotos,
       });
       const order = await this.loadOrderDetail(String(data.orderId));
       return order;
@@ -430,25 +427,6 @@ export const orderService = {
   async cancelByCustomer(orderId: string, _customerId: string, reasonCode: string, reason?: string): Promise<ShippingOrder> {
     try {
       await apiClient.post(`/customer/Orders/${orderId}/cancel`, { reasonCode, reason: reason || null });
-      return await this.loadOrderDetail(orderId);
-    } catch (e) {
-      throw toServiceError(e);
-    }
-  },
-
-  /** UC-CUS-12: POST /customer/orders/{id}/pickup-evidence */
-  async approvePickupEvidence(orderId: string): Promise<ShippingOrder> {
-    try {
-      await apiClient.post(`/customer/Orders/${orderId}/pickup-evidence`, { approve: true });
-      return await this.loadOrderDetail(orderId);
-    } catch (e) {
-      throw toServiceError(e);
-    }
-  },
-
-  async rejectPickupEvidence(orderId: string, reason: string): Promise<ShippingOrder> {
-    try {
-      await apiClient.post(`/customer/Orders/${orderId}/pickup-evidence`, { approve: false, reason });
       return await this.loadOrderDetail(orderId);
     } catch (e) {
       throw toServiceError(e);

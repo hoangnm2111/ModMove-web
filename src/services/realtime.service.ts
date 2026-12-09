@@ -57,7 +57,6 @@ const TOAST_KIND: Record<string, 'success' | 'info' | 'warning' | 'error'> = {
   DRIVER_ARRIVED_DROPOFF: 'success',
   ORDER_DELIVERED: 'success',
   ORDER_COMPLETED: 'success',
-  PICKUP_APPROVED: 'success',
   WITHDRAWAL_DECIDED: 'success',
   REFUND_DECIDED: 'success',
   INCIDENT_RESOLVED: 'success',
@@ -66,8 +65,6 @@ const TOAST_KIND: Record<string, 'success' | 'info' | 'warning' | 'error'> = {
   /** Q10: điều phối viên trả lại sự cố (hoặc bị khoá) → sự cố về Chờ xử lý cho người khác nhận */
   INCIDENT_RELEASED: 'warning',
   INCIDENT_REFUND_REQUESTED: 'warning',
-  PICKUP_REJECTED: 'warning',
-  PICKUP_PHOTOS_TO_REVIEW: 'info',
   REFUND_INFO_REQUESTED: 'warning',
   REFUND_INFO_REPLIED: 'info',
   REFUND_BANK_INFO_REQUIRED: 'warning',
