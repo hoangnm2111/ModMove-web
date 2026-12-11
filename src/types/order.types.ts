@@ -132,9 +132,6 @@ export interface OrderStatusHistory {
 /** Entity ProofOfDelivery */
 export interface ProofOfDelivery {
   pickupPhotos: string[];
-  /** Số lần nộp ảnh lấy hàng (GB-11: tối đa 5) */
-  pickupSubmissionCount: number;
-  pickupRejectReason?: string;
   pickupStatus: 'Pending' | 'Verified' | 'Rejected';
   deliveryPhoto?: string;
   deliveredAt?: string;

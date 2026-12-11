@@ -187,8 +187,6 @@ export interface DriverResponse {
 export interface ProofResponse {
   pickupPhotoUrls: string[];
   proofStatus: ProofStatus;
-  pickupSubmissionCount: number;
-  rejectionReason: string | null;
   deliveryPhotoUrl: string | null;
   deliveredAt: string | null;
 }
@@ -338,7 +336,7 @@ export interface DriverTripDetailResponse {
   paymentStatus: PaymentStatus;
   cashToCollect: number;
   cargo: { cargoType: string; cargoTypeName: string | null; quantity: number; weightKg: number; lengthCm: number; widthCm: number; heightCm: number; photoUrls: string[]; specialNotes: string | null };
-  proof: { pickupPhotoUrls: string[]; proofStatus: ProofStatus; pickupSubmissionCount: number; remainingPickupSubmissions: number; rejectionReason: string | null; deliveryPhotoUrl: string | null } | null;
+  proof: { pickupPhotoUrls: string[]; proofStatus: ProofStatus; deliveryPhotoUrl: string | null } | null;
   statusHistories: { fromStatus: OrderStatus | null; toStatus: OrderStatus; changedByRole: string; note: string | null; changedAt: string }[];
   /** Sự cố trên đơn; sự cố không do tài xế báo chỉ có câu mô tả chung (8.3). */
   incidents: { id: number; incidentType: IncidentType; description: string; reportedByYou: boolean; resolutionStatus: IncidentResolutionStatus }[];
@@ -565,7 +563,6 @@ export interface DispatcherOrderListItemResponse {
   licensePlate: string | null;
   vehicleTypeName: string;
   matchingTimeoutSoon: boolean;
-  awaitingPickupApproval: boolean;
   openIncidentId: number | null;
   createdAt: string;
   paidAt: string | null;
@@ -652,8 +649,6 @@ export interface DispatcherOrderDetailResponse {
   proof: {
     pickupPhotoUrls: string[];
     proofStatus: ProofStatus;
-    pickupSubmissionCount: number;
-    rejectionReason: string | null;
     deliveryPhotoUrl: string | null;
     deliveryCompletionTime: string | null;
   } | null;
@@ -972,6 +967,8 @@ export interface PlatformSettingsResponse {
   /** Tiền cọc tối thiểu để nhận đơn (BE đổi tên từ minCodDeposit) */
   requiredDeposit: number;
   matchingRadiusKm: number;
+  /** Bán kính (mét) app tài xế yêu cầu khi xác nhận đến nơi, thu tiền, giao hàng (GB-52). 0 = không kiểm tra */
+  arrivalRadiusMeters: number;
 }
 export interface PricingConfigurationResponse {
   vehicleTypes: VehicleTypePricingResponse[];

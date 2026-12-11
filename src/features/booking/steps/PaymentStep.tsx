@@ -23,6 +23,7 @@ interface Props {
 const OptionCard: React.FC<{ active: boolean; onClick: () => void; title: string; desc: string; icon: React.ReactNode }> = ({ active, onClick, title, desc, icon }) => (
   <button
     type="button"
+    aria-pressed={active}
     onClick={onClick}
     className={`text-left p-3 rounded-xl border flex gap-3 items-start transition ${active ? 'border-blue-600 ring-2 ring-blue-600/20 bg-blue-50/40' : 'border-slate-200 bg-white hover:border-slate-400'}`}
   >

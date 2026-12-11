@@ -6,10 +6,6 @@ import { BUSINESS } from '../config/business';
  */
 export const ERROR_MESSAGES: Record<string, string> = {
   // Các câu có số liệu lấy từ BE (BUSINESS được ghi đè bởi GET /public/Config): viết bằng getter để luôn đọc số mới nhất
-  get PICKUP_PHOTO_LIMIT() {
-    const n = BUSINESS.MAX_PICKUP_SUBMISSIONS;
-    return `Đã hết ${n} lần gửi ảnh lấy hàng. Khách đã từ chối cả ${n} lần nên không thể cho tiếp tục chuyến: hãy đổi tài xế hoặc huỷ đơn.`;
-  },
   get RATING_WINDOW_CLOSED() {
     return `Đã quá ${BUSINESS.RATING_WINDOW_HOURS} giờ kể từ khi hoàn thành, không thể đánh giá.`;
   },

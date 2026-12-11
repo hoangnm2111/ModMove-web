@@ -33,11 +33,19 @@ export const createEmptyDraft = (): BookingDraft => ({
   agreedWarrantyPolicy: false,
 });
 
+/** Họ tên, SĐT người gửi đã tự điền từ tài khoản: không tính là khách nhập, để khỏi lưu và hỏi lại một nháp trống */
+let autoSender = { name: '', phone: '' };
+
 /** Khách đã nhập gì đó đáng giữ lại chưa */
 export function hasDraftContent(d: BookingDraft): boolean {
   const point = (p: LocationPoint) => Boolean(p.address.trim() || p.contactName.trim() || p.contactPhone.trim() || p.note?.trim());
+  const pickup = {
+    ...d.pickup,
+    contactName: d.pickup.contactName.trim() === autoSender.name ? '' : d.pickup.contactName,
+    contactPhone: d.pickup.contactPhone.trim() === autoSender.phone ? '' : d.pickup.contactPhone,
+  };
   const c = d.cargo;
-  return point(d.pickup) || point(d.dropoff) || Boolean(c.description.trim() || c.specialNotes?.trim() || c.photos.length || c.weightKg) || Boolean(d.vehicleTypeId);
+  return point(pickup) || point(d.dropoff) || Boolean(c.description.trim() || c.specialNotes?.trim() || c.photos.length || c.weightKg) || Boolean(d.vehicleTypeId);
 }
 
 interface Saved {
@@ -77,6 +85,8 @@ interface DraftState {
   setPickup: (p: Partial<LocationPoint>) => void;
   setDropoff: (p: Partial<LocationPoint>) => void;
   setCargo: (c: Partial<CargoDetail>) => void;
+  /** Điền họ tên, SĐT người gửi từ tài khoản vào ô còn trống; không ghi đè thứ khách đã nhập */
+  prefillSender: (name: string, phone: string) => void;
   /** Khách chọn tiếp tục nháp cũ */
   keepRestored: () => void;
   /** Bắt đầu lại, sau khi gửi đơn hoặc khi đăng xuất */
@@ -94,6 +104,15 @@ export const useBookingDraftStore = create<DraftState>((set) => ({
   setPickup: (p) => set((s) => ({ draft: { ...s.draft, pickup: { ...s.draft.pickup, ...p } } })),
   setDropoff: (p) => set((s) => ({ draft: { ...s.draft, dropoff: { ...s.draft.dropoff, ...p } } })),
   setCargo: (c) => set((s) => ({ draft: { ...s.draft, cargo: { ...s.draft.cargo, ...c } } })),
+  prefillSender: (name, phone) =>
+    set((s) => {
+      autoSender = { name: name.trim(), phone: phone.trim() };
+      const p = s.draft.pickup;
+      const contactName = p.contactName.trim() ? p.contactName : name.trim();
+      const contactPhone = p.contactPhone.trim() ? p.contactPhone : phone.trim();
+      if (contactName === p.contactName && contactPhone === p.contactPhone) return s;
+      return { draft: { ...s.draft, pickup: { ...p, contactName, contactPhone } } };
+    }),
   keepRestored: () => set({ restored: false }),
   reset: () => set({ draft: createEmptyDraft(), step: 1, restored: false }),
 }));
@@ -117,6 +136,7 @@ export const isLocalPhoto = (url: string) => url.startsWith('data:');
 
 /** Đăng xuất: bỏ nháp của phiên trước */
 export function clearBookingDraft() {
+  autoSender = { name: '', phone: '' };
   useBookingDraftStore.getState().reset();
   removeStore(KEY);
 }

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { AlertTriangle, Camera, Clock, Navigation, RefreshCw, Truck, Users } from 'lucide-react';
+import { AlertTriangle, Clock, Navigation, RefreshCw, Truck, Users } from 'lucide-react';
 import { dispatcherApi } from '../../api/endpoints';
 import { useQuery } from '../../api/useQuery';
 import { ORDER_STATUS } from '../../api/labels';
@@ -123,12 +123,7 @@ export const LiveMapPage: React.FC = () => {
                             <div className="flex flex-wrap gap-1">
                               {r.matchingTimeoutSoon && (
                                 <span className="text-[10px] font-bold text-amber-700 flex items-center gap-0.5">
-                                  <Clock className="w-3 h-3" /> Sắp hết 10'
-                                </span>
-                              )}
-                              {r.awaitingPickupApproval && (
-                                <span className="text-[10px] font-bold text-purple-700 flex items-center gap-0.5">
-                                  <Camera className="w-3 h-3" /> Chờ khách duyệt ảnh
+                                  <Clock className="w-3 h-3" /> Sắp hết hạn ghép (≤ 1 giờ)
                                 </span>
                               )}
                               {r.openIncidentId && (

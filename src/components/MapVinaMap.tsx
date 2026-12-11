@@ -40,7 +40,7 @@ const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to,
   const hasTo = isValidPoint(to);
   const hasPoint = isValidPoint(point);
   const given = routePolyline !== undefined;
-  const road = useRoadRoute(given ? null : from, given ? null : to);
+  const road = useRoadRoute(given ? null : from, given ? null : to, !!follow);
   const line = useMemo(() => {
     if (!given) return road.line;
     const decoded = routePolyline ? decodePolyline(routePolyline) : [];
@@ -51,7 +51,8 @@ const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to,
   const apply = useRef(() => {});
   apply.current = () => {
     const map = mapRef.current;
-    if (!map || !readyRef.current) return;
+    // Trình duyệt thu hồi ngữ cảnh WebGL (quá nhiều bản đồ cùng mở) thì maplibre đặt style = null: không vẽ nữa, tránh sập cả trang
+    if (!map || !readyRef.current || (map as unknown as { style: unknown }).style === null) return;
 
     const put = (slot: 'from' | 'to' | 'point', p: { lat: number; lng: number } | null | undefined, color: string, label: string) => {
       const m = markers.current[slot];
@@ -150,6 +151,11 @@ const MapVinaMap: React.FC<MapViewProps & { onFail: () => void }> = ({ from, to,
     // Chỉ thao tác của khách mới có originalEvent; easeTo/fitBounds của code thì không
     map.on('movestart', (e: { originalEvent?: unknown }) => {
       if (e.originalEvent) userMovedAt.current = Date.now();
+    });
+    // Mất ngữ cảnh WebGL giữa chừng: bản đồ này không dùng được nữa → bản đồ dự phòng thay vì để trang văng lỗi
+    map.on('webglcontextlost', () => {
+      readyRef.current = false;
+      fail();
     });
     // Lỗi trước khi tải xong style (key sai, BE tắt, mất mạng) → dự phòng. Lỗi tile lẻ sau đó thì bỏ qua.
     map.on('error', () => {

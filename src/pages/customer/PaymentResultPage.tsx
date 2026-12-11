@@ -32,8 +32,16 @@ export const PaymentResultPage: React.FC = () => {
       return;
     }
     if (cancelled) {
-      const t = setTimeout(() => navigate(`/orders/${orderId}`, { replace: true }), 1500);
-      return () => clearTimeout(t);
+      let stop = false;
+      void Promise.all([
+        customerApi.cancelPayment(orderId).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]).then(() => {
+        if (!stop) navigate(`/orders/${orderId}`, { replace: true });
+      });
+      return () => {
+        stop = true;
+      };
     }
     let stop = false;
     let tries = 0;

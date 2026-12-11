@@ -73,7 +73,6 @@ export const customerApi = {
   cancelPayment: (id: number) => call(() => apiClient.post<void>(`/customer/Orders/${id}/payment/cancel`)),
   /** Hỏi PayOS trực tiếp đơn đã trả chưa (khi webhook chưa tới); không có gì đổi thì vẫn 204 */
   syncPayment: (id: number) => call(() => apiClient.post<void>(`/customer/Orders/${id}/payment/sync`)),
-  reviewPickup: (id: number, approve: boolean, reason?: string) => call(() => apiClient.post<void>(`/customer/Orders/${id}/pickup-evidence`, { approve, reason: approve ? null : reason })),
   confirmReceipt: (id: number) => call(() => apiClient.post<void>(`/customer/Orders/${id}/confirm-receipt`)),
 
   coupons: (page = 1, pageSize = 50) => call(() => apiClient.get<T.PagedResult<T.AvailableCouponResponse>>('/customer/Coupons', { params: { page, pageSize } })),

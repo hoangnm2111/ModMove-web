@@ -9,7 +9,6 @@ export interface PublicRules {
   maxPhotoSizeMb: number;
   maxOrderNoteLength: number;
   minPickupPhotos: number;
-  maxPickupSubmissions: number;
   maxEvidencePhotos: number;
   matchingTimeoutMinutes: number;
   unpaidPaymentMinutes: number;
@@ -42,9 +41,9 @@ export const BUSINESS = {
   /** GB-39: vị trí tài xế cũ hơn chừng này giây thì hiện là tạm mất (icon xám, MSG43); mất kết nối 5 phút do BE báo `isStale` */
   GPS_STALE_SECONDS: 30,
   ALLOWED_PHOTO_TYPES: ['image/jpeg', 'image/png'] as readonly string[],
-  MAX_PICKUP_SUBMISSIONS: 5,
   MAX_EVIDENCE_PHOTOS: 5,
-  MATCHING_TIMEOUT_MIN: 10,
+  /** DECISIONS 3.2: cửa sổ ghép đơn 1 ngày (BE ghi đè bằng `rules.matchingTimeoutMinutes`) */
+  MATCHING_TIMEOUT_MIN: 1440,
   UNPAID_ORDER_TIMEOUT_MIN: 30,
   PAYOS_CODE_TTL_MIN: 10,
   COMPLAINT_WINDOW_HOURS: 24,
@@ -67,7 +66,6 @@ export function applyPublicConfig(cfg: PublicConfig): void {
   BUSINESS.MAX_CARGO_PHOTOS = r.maxCargoPhotos;
   BUSINESS.MAX_PHOTO_SIZE_MB = r.maxPhotoSizeMb;
   BUSINESS.MAX_NOTE_LENGTH = r.maxOrderNoteLength;
-  BUSINESS.MAX_PICKUP_SUBMISSIONS = r.maxPickupSubmissions;
   BUSINESS.MAX_EVIDENCE_PHOTOS = r.maxEvidencePhotos;
   BUSINESS.MATCHING_TIMEOUT_MIN = r.matchingTimeoutMinutes;
   BUSINESS.UNPAID_ORDER_TIMEOUT_MIN = r.unpaidPaymentMinutes;

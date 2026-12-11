@@ -46,7 +46,7 @@ const serviceDown = (e: unknown) => {
 export const BookingPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const { draft, step, restored, setStep, update, setPickup, setDropoff, setCargo, keepRestored, reset } = useBookingDraftStore();
+  const { draft, step, restored, setStep, update, setPickup, setDropoff, setCargo, prefillSender, keepRestored, reset } = useBookingDraftStore();
   const vehicles = useVehicleTypes();
   const publicConfig = usePublicConfig();
 
@@ -92,6 +92,13 @@ export const BookingPage: React.FC = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estimateNonce, draft.pickup.address, draft.dropoff.address, draft.vehicleTypeId, draft.loadingService, draft.couponCode, draft.cargo.weightKg, draft.cargo.largestItem.lengthCm, draft.cargo.largestItem.widthCm, draft.cargo.largestItem.heightCm]);
+
+  // Người gửi mặc định là chủ tài khoản (hồ sơ từ GET account/Profile): điền vào ô còn trống, khách vẫn sửa được
+  const senderName = isAuthenticated ? (user?.fullName ?? '') : '';
+  const senderPhone = isAuthenticated ? (user?.phoneNumber ?? '') : '';
+  useEffect(() => {
+    if (senderName || senderPhone) prefillSender(senderName, senderPhone);
+  }, [senderName, senderPhone, prefillSender]);
 
   const validators: Record<number, () => StepErrors> = {
     1: () => validateRoute(draft),
@@ -233,6 +240,7 @@ export const BookingPage: React.FC = () => {
               variant="outline"
               onClick={() => {
                 reset();
+                if (senderName || senderPhone) prefillSender(senderName, senderPhone);
                 setErrors({});
                 setSubmitError(null);
               }}

@@ -213,14 +213,14 @@ export const IncidentDrawer: React.FC<{ incidentId: number; onClose: () => void;
               {i.order.cargo && (
                 <div className="mb-3">
                   <SectionTitle>Hàng khách khai báo – {i.order.cargo.cargoTypeName ?? i.order.cargo.cargoType}</SectionTitle>
-                  <PhotoGrid urls={i.order.cargo.photoUrls} size="sm" />
+                  <PhotoGrid urls={i.order.cargo.photoUrls} size="sm" emptyText="Không có ảnh hàng" />
                 </div>
               )}
               {i.proof ? (
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
                     <SectionTitle right={<Pill tone={PROOF_STATUS[i.proof.proofStatus]} />}>Ảnh lấy hàng</SectionTitle>
-                    <PhotoGrid urls={i.proof.pickupPhotoUrls} size="sm" />
+                    <PhotoGrid urls={i.proof.pickupPhotoUrls} size="sm" emptyText="Tài xế không gửi ảnh lấy hàng" />
                   </div>
                   <div>
                     <SectionTitle>POD</SectionTitle>
