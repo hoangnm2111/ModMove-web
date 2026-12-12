@@ -95,7 +95,8 @@ export const ComplaintModal: React.FC<BaseProps & { order: OrderDetailResponse }
   const submit = async () => {
     if (!code) return toast.error('Vui lòng chọn lý do khiếu nại.');
     if (code === 'OTHER' && !reason.trim()) return toast.error('Vui lòng mô tả lý do khi chọn "Khác".');
-    if (!(amount > 0) || amount > order.totalFee) return toast.error(`Số tiền yêu cầu phải từ 1đ tới ${formatCurrency(order.totalFee)}.`);
+    if (!Number.isFinite(amount) || amount <= 0) return toast.error('Số tiền yêu cầu phải lớn hơn 0đ.');
+    if (Math.round(amount) > 9_999_999_999_999) return toast.error('Số tiền yêu cầu vượt quá giới hạn hệ thống.');
     const payoutError = validatePayoutAccount(payout);
     if (payoutError) return toast.error(payoutError);
     setBusy(true);
@@ -131,9 +132,9 @@ export const ComplaintModal: React.FC<BaseProps & { order: OrderDetailResponse }
         <TextArea label={code === 'OTHER' ? 'Mô tả chi tiết *' : 'Mô tả chi tiết'} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            Số tiền yêu cầu hoàn (tối đa {formatCurrency(order.totalFee)}) <span className="text-rose-500">*</span>
+            Số tiền yêu cầu hoàn (VND) <span className="text-rose-500">*</span>
           </label>
-          <input type="number" min={1} max={order.totalFee} value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} className={inputClass()} />
+          <input type="number" min={1} step={1} value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} className={inputClass()} />
         </div>
         <PhotoUploader label="Ảnh bằng chứng" value={photos} onChange={setPhotos} max={5} upload={customerApi.upload} />
         <PayoutAccountForm value={payout} onChange={setPayout} />
